@@ -10,13 +10,9 @@
 ## La question du cas {partie="Le cas"}
 
 ```{python}
-import matplotlib.pyplot as plt
-
-from pyelec import case_study, label, style
+from pyelec import case_study, echarts, label
 from pyelec.dispatch import number
 
-style.use()
-style.use_svg()
 cas = case_study.load_case()
 annee = cas.attrs["annee"]
 options = case_study.thermal_options()
@@ -177,11 +173,13 @@ peut, en premier dans le merit order.
 ## Le solaire : une production variable
 
 ```{python}
-#| classes: figure-large
-fig = plt.figure(figsize=(11, 3.3))
-case_study.solar_profile(fig, cas.solar_cf)
-style.add_source(fig, f"{source_eco2mix} (production solaire) ; parc RTE", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.solar_profile_option(cas.solar_cf),
+    height=330,
+    source=f"{source_eco2mix} (production solaire) ; parc RTE",
+    date=str(annee),
+))
 ```
 
 **Facteur de charge** moyen : `{python} number(fc_solaire * 100, 1)` %, soit
@@ -207,11 +205,13 @@ annuelle, mais de façon constante, jour et nuit, été comme hiver.
 :::: {.columns}
 ::: {.column width="58%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.4, 4.3))
-case_study.residual_duration(ax, cas, niveaux)
-style.add_source(fig, f"{source_eco2mix} (consommation, solaire)", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.residual_duration_option(cas, niveaux),
+    height=430,
+    source=f"{source_eco2mix} (consommation, solaire)",
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="42%"}
@@ -243,12 +243,13 @@ questions 4 et 5.
 :::: {.columns}
 ::: {.column width="58%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.4, 4.3))
-case_study.dispatch_week(ax, horaire_solaire, f"{annee}-07-07")
-ax.legend(frameon=False, fontsize=8, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-style.add_source(fig, f"Calcul du cours ; {source_eco2mix}", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.solar_dispatch_option(horaire_solaire, f"{annee}-07-07"),
+    height=430,
+    source=f"Calcul du cours ; {source_eco2mix}",
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="42%"}
@@ -360,11 +361,13 @@ vie. Le contrat pour différence est présenté dans la partie suivante.
 :::: {.columns}
 ::: {.column width="56%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.2))
-case_study.price_duration(ax, cas, horaire, "nucleaire")
-style.add_source(fig, f"Calcul du cours ; {source_eco2mix}", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.solar_price_duration_option(cas, horaire, "nucleaire"),
+    height=420,
+    source=f"Calcul du cours ; {source_eco2mix}",
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="44%"}
@@ -405,11 +408,13 @@ pendant les heures de délestage.
 :::: {.columns}
 ::: {.column width="56%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.3))
-case_study.co2_screening(ax, cas0, prix_co2)
-style.add_source(fig, source_couts, str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.co2_screening_option(cas0, prix_co2),
+    height=430,
+    source=source_couts,
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="44%"}
@@ -443,11 +448,13 @@ change pas, donc la production non plus. Seuls les prix, les profits et le coût
 :::: {.columns}
 ::: {.column width="56%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.3))
-case_study.residual_reading(ax, cas, niveaux[1])
-style.add_source(fig, f"Calcul du cours ; {source_eco2mix}", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.residual_reading_option(cas, niveaux[1]),
+    height=430,
+    source=f"Calcul du cours ; {source_eco2mix}",
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="44%"}
@@ -482,11 +489,13 @@ très peu de puissance garantie.
 :::: {.columns}
 ::: {.column width="56%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.3))
-valeurs = case_study.solar_value_curve(ax, cas, reference)
-style.add_source(fig, f"Calcul du cours ; {source_eco2mix}", str(annee))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.solar_value_option(case_study.solar_values(cas, reference)),
+    height=430,
+    source=f"Calcul du cours ; {source_eco2mix}",
+    date=str(annee),
+))
 ```
 :::
 ::: {.column width="44%"}

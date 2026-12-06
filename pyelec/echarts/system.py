@@ -1,126 +1,23 @@
-"""Graphiques ECharts des slides : figures de données interactives dans reveal.js.
-
-Usage dans un `slides.qmd`, cellule `#| output: asis` :
-
-    from pyelec import echarts
-    print(echarts.chart(echarts.mix_option(mix), height=440,
-                        source="RTE (via ODRÉ)", date="2025"))
-
-Le graphique est rendu par le navigateur (SVG) : texte à la police du deck,
-infobulles, transitions. Les données sont calculées ici depuis `data/` et
-transmises en JSON. La bibliothèque est chargée depuis un CDN dans le site et
-embarquée dans les decks autonomes (`embed-resources`). Les PDF (decktape)
-capturent les graphiques sans animation.
-
-Chargement : `ecoelec generer` ajoute `loader_html()` en fin de page (clé
-`include-after-body`) aux decks dont un module appelle `echarts.chart(`, et non
-la cellule du premier graphique, que les marques peuvent retirer du deck.
-
-Les fonctions JavaScript (mise en forme des nombres en français) ne passent pas
-par le JSON : une chaîne "fn:<nom>" désigne une fonction de `FORMATTERS`
-(`pyelec/echarts.js`).
-
-Les figures matplotlib (`pyelec.figures`) restent la version statique (poly, TP).
-"""
-
-import html
-import json
+"""Graphiques ECharts du module système : mix, consommation, parts de marché."""
 
 import numpy as np
 import pandas as pd
 
+from pyelec.echarts.core import (
+    ACCENT,
+    AXIS_LINE,
+    FONT,
+    GRID_LINE,
+    NBSP,
+    NNBSP,
+    TEXT,
+    TEXT_LIGHT,
+    _base,
+    _title,
+    fr,
+)
 from pyelec.figures import load_views
 from pyelec.palette import SECTOR_COLORS, SECTOR_LABELS, color, label
-from pyelec.paths import ROOT
-
-VERSION = "5.6.0"
-CDN = f"https://cdn.jsdelivr.net/npm/echarts@{VERSION}"
-
-# Police et couleurs de la charte (commun/charte.scss : $police, $clair-texte,
-# $clair-texte-discret, $gris-filet, $bleu)
-FONT = '"Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif'
-TEXT = "#1c2230"
-TEXT_LIGHT = "#5d6573"
-GRID_LINE = "#e3e6eb"
-AXIS_LINE = "#cbd5e1"
-ACCENT = "#1f3a68"
-NBSP = " "  # avant : ; ! ?
-NNBSP = " "  # avant %, dans les nombres
-
-
-def fr(value: float, digits: int = 0) -> str:
-    """Nombre au format français (virgule décimale, espace fine des milliers)."""
-    return f"{value:,.{digits}f}".replace(",", NNBSP).replace(".", ",")
-
-
-def _typography(node):
-    """Espaces insécables des textes du graphique (comme `typographie.lua`)."""
-    if isinstance(node, dict):
-        return {k: _typography(v) for k, v in node.items()}
-    if isinstance(node, list):
-        return [_typography(v) for v in node]
-    if isinstance(node, str) and not node.startswith("fn:"):
-        for mark in ":;!?":
-            node = node.replace(f" {mark}", f"{NBSP}{mark}")
-        return node.replace(" %", f"{NNBSP}%")
-    return node
-
-
-def loader_html() -> str:
-    """Bibliothèque ECharts, langue française et initialisation dans reveal.js."""
-    script = (ROOT / "pyelec" / "echarts.js").read_text(encoding="utf-8")
-    return (
-        f'<script src="{CDN}/dist/echarts.min.js"></script>\n'
-        f'<script src="{CDN}/i18n/langFR.js"></script>\n'
-        f"<script>\n{script}</script>\n"
-    )
-
-
-def chart(
-    option: dict, height: int = 420, source: str | None = None, date: str | None = None
-) -> str:
-    """Bloc HTML brut d'un graphique (à imprimer dans une cellule `output: asis`).
-
-    `height` : hauteur en pixels de la slide (1280 × 720). `source`, `date` :
-    mention « Source : …, date » sous le graphique (règle du cours).
-    """
-    option = _typography(option)
-    parts = ["```{=html}"]
-    data = json.dumps(option, ensure_ascii=False, separators=(",", ":"))
-    data = data.replace("</", "<\\/")  # pas de fin de balise dans le script
-    parts.append(
-        f'<div class="echart"><div class="echart-canvas" style="height:{height}px"></div>'
-        f'<script type="application/json">{data}</script></div>'
-    )
-    if source:
-        text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
-        parts.append(f'<p class="source-figure">{html.escape(text)}</p>')
-    parts.append("```")
-    return "\n".join(parts)
-
-
-def _base(**option) -> dict:
-    """Réglages communs : police, couleurs du texte, infobulles."""
-    return {
-        "textStyle": {"fontFamily": FONT, "color": TEXT, "fontSize": 20},
-        "animationDuration": 700,
-        "animationDurationUpdate": 500,
-        "tooltip": {
-            "textStyle": {"fontFamily": FONT, "fontSize": 17, "color": TEXT},
-            "borderColor": AXIS_LINE,
-        },
-        **option,
-    }
-
-
-def _title(text: str, left, top) -> dict:
-    return {
-        "text": text,
-        "left": left,
-        "top": top,
-        "textStyle": {"fontFamily": FONT, "fontSize": 22, "fontWeight": "bold", "color": TEXT},
-    }
-
 
 # ---------------------------------------------------------------------------
 # Mix : capacité et production par filière, frise des années

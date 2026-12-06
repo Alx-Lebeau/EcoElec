@@ -1,0 +1,94 @@
+"""Graphiques ECharts des slides : figures de données interactives dans reveal.js.
+
+Usage dans un `slides.qmd`, cellule `#| output: asis` :
+
+    from pyelec import echarts
+    print(echarts.chart(echarts.mix_option(mix), height=440,
+                        source="RTE (via ODRÉ)", date="2025"))
+
+Le graphique est rendu par le navigateur (SVG) : texte à la police du deck,
+infobulles, transitions. Les données sont calculées en Python depuis `data/`
+et transmises en JSON. La bibliothèque est chargée depuis un CDN dans le site et
+embarquée dans les decks autonomes (`embed-resources`). Les PDF (decktape)
+capturent les graphiques sans animation.
+
+Chargement : `ecoelec generer` ajoute `loader_html()` en fin de page (clé
+`include-after-body`) aux decks dont un module appelle `echarts.chart(`, et non
+la cellule du premier graphique, que les marques peuvent retirer du deck.
+
+Organisation : `core` (bloc HTML, réglages et éléments de dessin communs), puis un
+fichier par thème, qui reprend les figures matplotlib du module de même nom
+(`pyelec.dispatch`, `pyelec.investment`, `pyelec.case_study`) : `system` (module
+système), `dispatch` (court terme), `investment` (long terme), `case_study` (étude
+de cas EnR). Les figures matplotlib restent la version statique (poly, TP).
+"""
+
+from pyelec.echarts.case_study import (
+    co2_screening_option,
+    residual_duration_option,
+    residual_reading_option,
+    solar_dispatch_option,
+    solar_price_duration_option,
+    solar_profile_option,
+    solar_value_option,
+)
+from pyelec.echarts.core import chart, fr, loader_html
+from pyelec.echarts.dispatch import (
+    equilibrium_option,
+    exchange_option,
+    fuel_prices_option,
+    gas_cost_option,
+    portfolio_option,
+    supply_curve_option,
+)
+from pyelec.echarts.investment import (
+    annuity_option,
+    capture_price_option,
+    chronological_load_option,
+    lcoe_curves_option,
+    lcoe_discount_option,
+    load_duration_option,
+    price_duration_option,
+    rent_option,
+    screening_curves_option,
+    screening_method_option,
+)
+from pyelec.echarts.system import (
+    load_variability_option,
+    market_shares_option,
+    mix_option,
+    sector_donut_option,
+)
+
+__all__ = [
+    "annuity_option",
+    "capture_price_option",
+    "chart",
+    "chronological_load_option",
+    "co2_screening_option",
+    "equilibrium_option",
+    "exchange_option",
+    "fr",
+    "fuel_prices_option",
+    "gas_cost_option",
+    "lcoe_curves_option",
+    "lcoe_discount_option",
+    "load_duration_option",
+    "load_variability_option",
+    "loader_html",
+    "market_shares_option",
+    "mix_option",
+    "portfolio_option",
+    "price_duration_option",
+    "rent_option",
+    "residual_duration_option",
+    "residual_reading_option",
+    "screening_curves_option",
+    "screening_method_option",
+    "sector_donut_option",
+    "solar_dispatch_option",
+    "solar_price_duration_option",
+    "solar_profile_option",
+    "solar_value_option",
+    "supply_curve_option",
+]

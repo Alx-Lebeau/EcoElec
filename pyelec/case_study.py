@@ -528,13 +528,11 @@ def residual_reading(ax: plt.Axes, case: Case, solar: float) -> None:
     ax.legend(frameon=False, fontsize=9, loc="lower left")
 
 
-def solar_value_curve(
-    ax: plt.Axes, case: Case, fleet: dict[str, float], capacities=None
-) -> pd.DataFrame:
-    """Cannibalisation : valeur de marché du solaire (prix moyen pondéré par sa
-    production) selon sa capacité installée, à parc pilotable inchangé (`fleet`) et
-    avec un parc pilotable adapté, comparée au coût complet du solaire. Renvoie les
-    valeurs tracées (€/MWh), indexées par capacité (GW)."""
+def solar_values(case: Case, fleet: dict[str, float], capacities=None) -> pd.DataFrame:
+    """Valeur de marché du solaire (prix moyen pondéré par sa production, €/MWh) selon
+    sa capacité installée (GW, index), à parc pilotable inchangé (`fleet`, colonne
+    `parc_inchange`) et avec un parc pilotable adapté (`parc_adapte`). Coût complet
+    du solaire (€/MWh) dans `attrs["cout_complet"]`."""
     capacities = np.arange(5, 105, 5.0) if capacities is None else np.asarray(capacities, float)
     rows = []
     for s in capacities:
@@ -543,7 +541,21 @@ def solar_value_curve(
         rows.append({"capacite": s, "parc_inchange": given["valeur_solaire"],
                      "parc_adapte": adapted["valeur_solaire"]})  # fmt: skip
     values = pd.DataFrame(rows).set_index("capacite")
-    full_cost = case.options.loc[SOLAR, "cout_fixe"] / (case.solar_cf.mean() * 8760)
+    values.attrs["cout_complet"] = case.options.loc[SOLAR, "cout_fixe"] / (
+        case.solar_cf.mean() * 8760
+    )
+    return values
+
+
+def solar_value_curve(
+    ax: plt.Axes, case: Case, fleet: dict[str, float], capacities=None
+) -> pd.DataFrame:
+    """Cannibalisation : valeur de marché du solaire selon sa capacité installée, à parc
+    pilotable inchangé (`fleet`) et avec un parc pilotable adapté, comparée au coût
+    complet du solaire. Renvoie les valeurs tracées (`solar_values`)."""
+    values = solar_values(case, fleet, capacities)
+    capacities = values.index.to_numpy()
+    full_cost = values.attrs["cout_complet"]
     c = color(SOLAR)
     ax.plot(values.index, values["parc_inchange"], color=c, lw=2.4,
             label="Valeur de marché, parc pilotable inchangé")  # fmt: skip

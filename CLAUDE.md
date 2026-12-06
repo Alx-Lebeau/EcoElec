@@ -145,10 +145,13 @@ parcours, une page des séances avec les chapitres du poly à lire.
 - Figures : `pyelec.style.use()`, puis `style.add_source(fig, source, date)` sous chaque figure
   de données (pas sous les schémas de principe).
 - Slides : figures de données interactives en ECharts (`pyelec.echarts`, option calculée en
-  Python, cellule `output: asis`, `source` et `date` passées à `chart`). Figures matplotlib
-  des slides en SVG, texte vectorisé en Source Sans 3 (`style.use_svg()` après `style.use()`
-  dans chaque `slides.qmd`). `ecoelec generer` charge ECharts dans les decks qui en ont
-  besoin. Les figures matplotlib de `pyelec.figures` restent la version statique (poly, TP).
+  Python, cellule `output: asis`, `source` et `date` passées à `chart`). Un fichier par thème
+  dans `pyelec/echarts/`, à côté du socle commun (`core.py` : axes, courbes, étiquettes,
+  rectangles) : la version ECharts d'une figure y reprend les calculs de sa version
+  matplotlib, qui reste la version statique (poly, TP). Schémas et figures stylisées sans
+  données : matplotlib en SVG, texte vectorisé en Source Sans 3 (`style.use_svg()` après
+  `style.use()` dans chaque `slides.qmd` qui en contient). `ecoelec generer` charge ECharts
+  dans les decks qui en ont besoin.
 - Code réutilisé d'un module à l'autre : dans `pyelec`, pas copié dans les documents.
 - Optimisation : PuLP avec HiGHS.
 - `uv run ruff check . && uv run ruff format .` avant de valider.

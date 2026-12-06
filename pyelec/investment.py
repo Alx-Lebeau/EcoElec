@@ -421,20 +421,27 @@ def lcoe_curves(ax: plt.Axes, options: pd.DataFrame, hours_min: float = 500) -> 
     ax.set_ylabel("Coût moyen (€/MWh)", color=TEXT, fontsize=12)
 
 
-def lcoe_discount(ax: plt.Axes, hours: dict[str, float], rates=None, year: int | None = None):
-    """Coût moyen du MWh selon le taux d'actualisation, à durée de fonctionnement donnée.
-
-    `hours` : filière → heures de fonctionnement par an. Renvoie les valeurs (€/MWh),
-    une colonne par filière, indexées par taux.
-    """
+def lcoe_by_rate(hours: dict[str, float], rates=None, year: int | None = None) -> pd.DataFrame:
+    """Coût moyen du MWh (€/MWh) selon le taux d'actualisation, à durée de fonctionnement
+    donnée (`hours` : filière → heures par an). Une colonne par filière, indexée par taux."""
     rates = np.linspace(0.01, 0.12, 45) if rates is None else np.asarray(rates)
-    values = pd.DataFrame(
+    return pd.DataFrame(
         {
             f: [lcoe(load_options(year, r).loc[[f]], h)[f].iloc[0] for r in rates]
             for f, h in hours.items()
         },
         index=rates,
     )
+
+
+def lcoe_discount(ax: plt.Axes, hours: dict[str, float], rates=None, year: int | None = None):
+    """Coût moyen du MWh selon le taux d'actualisation, à durée de fonctionnement donnée.
+
+    `hours` : filière → heures de fonctionnement par an. Renvoie les valeurs (€/MWh),
+    une colonne par filière, indexées par taux (`lcoe_by_rate`).
+    """
+    values = lcoe_by_rate(hours, rates, year)
+    rates = values.index.to_numpy()
     for f, h in hours.items():
         ax.plot(rates * 100, values[f], color=color(f), lw=3)
         ax.text(rates[-1] * 100 + 0.2, values[f].iloc[-1],

@@ -33,6 +33,35 @@
     // axe de 168 heures : une étiquette par jour, à midi
     midi: (i) => i % 24 === 12,
     "gw-1": (v) => (v == null ? "" : fr(v, 1) + NBSP + "GW"),
+    "gw-0": (v) => (v == null ? "" : fr(v, 0) + NBSP + "GW"),
+    "eur-mwh": (v) => (v == null ? "" : fr(v, 0) + NBSP + "€/MWh"),
+    "eur-t": (v) => (v == null ? "" : fr(v, 0) + NBSP + "€/t"),
+    "keur-mw-1": (v) => (v == null ? "" : fr(v, 1) + NBSP + "k€/MW/an"),
+    // étiquettes d'axe des infobulles (axisPointer) : taux d'actualisation, heures
+    taux: (p) => fr(p.value, 1) + NBSP + "%",
+    "gw-capacite": (p) => fr(p.value, 0) + NBSP + "GW de solaire",
+    heures: (p) => fr(p.value, 0) + NBSP + "h",
+    "keur-mw": (v) => (v == null ? "" : fr(v, 0) + NBSP + "k€/MW/an"),
+    pourcent: (v) => (v == null ? "" : fr(v, 0) + NBSP + "%"),
+    // graduation numérique (espace fine des milliers)
+    milliers: (v) => fr(v, 0),
+    // graduation d'axe temporel : initiale du mois (« J », « F »…)
+    "mois-initiale": (v) => new Date(v).toLocaleString("fr-FR", { month: "narrow" }).toUpperCase(),
+    // graduation d'axe temporel : jour et mois (« 07/07 »)
+    "jour-mois": (v) => {
+      const d = new Date(v);
+      return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+    },
+    // rectangle plein : data [x0, x1, y0, y1], couleur et opacité de la donnée
+    rectangle: (params, api) => {
+      const p0 = api.coord([api.value(0), api.value(2)]);
+      const p1 = api.coord([api.value(1), api.value(3)]);
+      return {
+        type: "rect",
+        shape: { x: Math.min(p0[0], p1[0]), y: Math.min(p0[1], p1[1]), width: Math.abs(p1[0] - p0[0]), height: Math.abs(p1[1] - p0[1]) },
+        style: api.style(),
+      };
+    },
     // point [température, GW, jj/mm]
     "point-temperature": (p) =>
       p.value[2] + " (" + p.seriesName + ")<br>" + fr(p.value[0], 1) + NBSP + "°C, " + fr(p.value[1], 1) + NBSP + "GW",

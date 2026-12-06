@@ -11,7 +11,7 @@
 ```{python}
 import matplotlib.pyplot as plt
 
-from pyelec import bourse, dispatch, economie, label, style
+from pyelec import bourse, dispatch, echarts, economie, label, style
 from pyelec.dispatch import number
 
 style.use()
@@ -209,14 +209,15 @@ Rendement `{python} rendement("ccg")` % PCI.
 :::
 ::::
 
-::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(10, 2.3))
-dispatch.gas_cost_breakdown(ax, couts_gaz)
-style.add_source(fig, f"{source_couts} ; prix moyens de {annee_prix}", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.gas_cost_option(couts_gaz),
+    height=230,
+    source=f"{source_couts} ; prix moyens de {annee_prix}",
+    date=str(annee_prix),
+))
 ```
-:::
 
 ::: {.sous-schema}
 Avec les prix moyens de `{python} annee_prix` : gaz `{python} number(couts_gaz.attrs["prix_gaz"])` €/MWh PCS,
@@ -243,20 +244,17 @@ Prix du gaz au PEG (point d'échange de gaz, la place de marché française), pr
 
 ## Les prix du gaz et du CO₂ : très variables
 
-::: {.figure-large}
 ```{python}
+#| output: asis
 prix_gaz = dispatch.load_gas_prices()
 prix_annuels = dispatch.load_annual_prices()
-fig = plt.figure(figsize=(10, 3.0))
-dispatch.fuel_prices(fig, prix_gaz, prix_annuels)
-style.add_source(
-    fig,
-    "Banque mondiale, Pink Sheet ; BCE, taux de change (gaz) ; CRE, rapports de surveillance (CO₂)",
-    f"{prix_gaz.index[-1].year}",
-)
-plt.show()
+print(echarts.chart(
+    echarts.fuel_prices_option(prix_gaz, prix_annuels),
+    height=320,
+    source="Banque mondiale, Pink Sheet ; BCE, taux de change (gaz) ; CRE, rapports de surveillance (CO₂)",
+    date=f"{prix_gaz.index[-1].year}",
+))
 ```
-:::
 
 :::: {.columns .sous-schema}
 ::: {.column width="50%"}
@@ -351,11 +349,13 @@ valeur choisie pour l'exemple, non calculée.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=dispatch.FIGSIZE)
-dispatch.supply_curve(ax, parc)
-style.add_source(fig, "parc illustratif ; coûts du gaz : CRE, ENTSO-E", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.supply_curve_option(parc),
+    height=440,
+    source="parc illustratif ; coûts du gaz : CRE, ENTSO-E",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -479,11 +479,14 @@ Coût d'une défaillance : $\VOLL \times \END$, avec END l'énergie non distribu
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=dispatch.FIGSIZE)
-eq = dispatch.equilibrium(ax, parc, demande.loc["normale"])
-style.add_source(fig, "parc et demande illustratifs", str(annee_prix))
-plt.show()
+#| output: asis
+eq = dispatch.solve_equilibrium(parc, demande.loc["normale"])
+print(echarts.chart(
+    echarts.equilibrium_option(parc, demande.loc["normale"]),
+    height=440,
+    source="parc et demande illustratifs",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -534,11 +537,13 @@ rente = sum(
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=dispatch.FIGSIZE)
-dispatch.equilibrium(ax, parc, demande.loc["normale"], surplus=True)
-style.add_source(fig, "parc et demande illustratifs", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.equilibrium_option(parc, demande.loc["normale"], surplus=True),
+    height=440,
+    source="parc et demande illustratifs",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -568,11 +573,14 @@ flexibles : l'électricité vaut bien plus qu'elle ne coûte.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=dispatch.FIGSIZE)
-rarete = dispatch.equilibrium(ax, parc, demande.loc["tendue"])
-style.add_source(fig, "parc et demande illustratifs", str(annee_prix))
-plt.show()
+#| output: asis
+rarete = dispatch.solve_equilibrium(parc, demande.loc["tendue"])
+print(echarts.chart(
+    echarts.equilibrium_option(parc, demande.loc["tendue"]),
+    height=440,
+    source="parc et demande illustratifs",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -620,15 +628,17 @@ carnet_fournisseur = bourse.order_book(actifs, clients)
 eolien, ccg = actifs.iloc[0], actifs.iloc[1]
 ```
 
-::: {.figure-large}
 ```{python}
+#| output: asis
 ordres = bourse.load_orders()
-fig = plt.figure(figsize=(10, 3.2))
-prix_enchere, volume_enchere = bourse.exchange_overview(fig, ordres)
-style.add_source(fig, "ordres illustratifs", str(annee_prix))
-plt.show()
+prix_enchere, volume_enchere = bourse.clear(ordres)
+print(echarts.chart(
+    echarts.exchange_option(ordres),
+    height=300,
+    source="ordres illustratifs",
+    date=str(annee_prix),
+))
 ```
-:::
 
 :::: {.columns .sous-schema}
 ::: {.column width="50%"}
@@ -670,11 +680,13 @@ infrajournalier, ajustement (module architecture des marchés).
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=bourse.FIGSIZE)
-bourse.portfolio_offer(ax, actifs)
-style.add_source(fig, "portefeuille illustratif", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.portfolio_option(actifs),
+    height=420,
+    source="portefeuille illustratif",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="48%"}
@@ -703,11 +715,13 @@ l'enchère, pas au prix de l'offre.
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=bourse.FIGSIZE)
-bourse.portfolio_offer(ax, actifs)
-style.add_source(fig, "portefeuille illustratif", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.portfolio_option(actifs),
+    height=420,
+    source="portefeuille illustratif",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="48%"}
@@ -789,11 +803,13 @@ sur plusieurs quarts d'heure permet de les couvrir (Euphemia, plus loin).
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=bourse.FIGSIZE)
-bourse.portfolio_offer(ax, actifs, clients)
-style.add_source(fig, "portefeuille illustratif", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.portfolio_option(actifs, clients),
+    height=420,
+    source="portefeuille illustratif",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="48%"}
@@ -819,11 +835,13 @@ produire ou acheter ? Et que faire de ce qui dépasse la demande de ses clients 
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=bourse.FIGSIZE)
-bourse.portfolio_offer(ax, actifs, clients, answer=True)
-style.add_source(fig, "portefeuille illustratif", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.portfolio_option(actifs, clients, answer=True),
+    height=420,
+    source="portefeuille illustratif",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="48%"}
@@ -860,11 +878,13 @@ consommation de ses clients sans limite de prix : la bourse ne voit que l'écart
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=dispatch.FIGSIZE)
-eq = dispatch.equilibrium(ax, parc, demande.loc["normale"])
-style.add_source(fig, "parc et demande illustratifs", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.equilibrium_option(parc, demande.loc["normale"]),
+    height=440,
+    source="parc et demande illustratifs",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}

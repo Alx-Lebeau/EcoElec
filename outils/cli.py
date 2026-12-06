@@ -183,7 +183,7 @@ def cmd_pdf(args) -> int:
 
     def export(deck: Path) -> tuple[Path, subprocess.CompletedProcess]:
         # Pause courte : pas de transition entre slides (_quarto-slides.yml) et
-        # graphiques ECharts sans animation sous decktape (pyelec/echarts.js)
+        # graphiques ECharts sans animation sous decktape (pyelec/echarts/echarts.js)
         command = [
             npx, "--yes", "decktape@3", "reveal", "--pause", str(args.pause),
             "--chrome-path", chrome, "--chrome-arg=--no-sandbox", "--size", "1280x720",

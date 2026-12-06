@@ -10,7 +10,7 @@
 ```{python}
 import matplotlib.pyplot as plt
 
-from pyelec import investment, label, style
+from pyelec import echarts, investment, label, style
 from pyelec.dispatch import number
 
 style.use()
@@ -189,11 +189,13 @@ moyen du marché, mais la moyenne des prix des heures où elle produit.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.4))
-investment.lcoe_curves(ax, options)
-style.add_source(fig, source_options, str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.lcoe_curves_option(options),
+    height=440,
+    source=source_options,
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -274,11 +276,15 @@ du solaire, par exemple), pas pour comparer des filières aux profils différent
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.4))
-taux = investment.lcoe_discount(ax, {"nucleaire": 7500, "ccg": 4000})
-style.add_source(fig, source_options, str(annee_prix))
-plt.show()
+#| output: asis
+heures_taux = {"nucleaire": 7500, "ccg": 4000}
+taux = investment.lcoe_by_rate(heures_taux)
+print(echarts.chart(
+    echarts.lcoe_discount_option(taux, heures_taux),
+    height=440,
+    source=source_options,
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -347,11 +353,13 @@ eolien = investment.load_onshore_wind()
 
 ::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(10, 3.3))
-fig.subplots_adjust(bottom=0.2)
-investment.capture_price(ax, exemple)
-style.add_source(fig, "prix illustratifs ; CRE, appels d'offres éolien terrestre (LCOE)", "2025")
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.capture_price_option(exemple),
+    height=330,
+    source="prix illustratifs ; CRE, appels d'offres éolien terrestre (LCOE)",
+    date="2025",
+))
 ```
 :::
 
@@ -496,11 +504,13 @@ tard.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.2))
-investment.annuity_schedule(ax, options, "nucleaire")
-style.add_source(fig, "options illustratives", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.annuity_option(options, "nucleaire"),
+    height=420,
+    source="options illustratives",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -543,13 +553,13 @@ actualisée des $n$ annuités égale l'investissement.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig = plt.figure(figsize=(6.2, 5.3))
-ax, ax_zoom = fig.subplots(2, 1, gridspec_kw={"height_ratios": [2.4, 1], "hspace": 0.55})
-investment.screening_curves(ax, avec_delestage)
-investment.shedding_zoom(ax_zoom, avec_delestage)
-style.add_source(fig, f"{source_options} ; VOLL stylisée", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.screening_curves_option(avec_delestage, zoom=True),
+    height=480,
+    source=f"{source_options} ; VOLL stylisée",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -600,11 +610,13 @@ delestage_tac, tac_ccg, ccg_nucleaire = (s.start for s in segments[1:])
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.4))
-investment.screening_curves(ax, avec_delestage, lower=True, breakeven=True)
-style.add_source(fig, f"{source_options} ; VOLL stylisée", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.screening_curves_option(avec_delestage, lower=True, breakeven=True),
+    height=440,
+    source=f"{source_options} ; VOLL stylisée",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -652,11 +664,13 @@ défaillance par an en espérance (module capacité).
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.2))
-investment.chronological_load(ax, courbe)
-style.add_source(fig, source_courbe, str(courbe.index[0].year))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.chronological_load_option(courbe),
+    height=420,
+    source=source_courbe,
+    date=str(courbe.index[0].year),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -683,11 +697,13 @@ heures par an : c'est là que le nombre d'heures de fonctionnement entre en jeu.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.2))
-investment.load_duration(ax, monotone, marks=(2000,))
-style.add_source(fig, source_courbe, str(courbe.index[0].year))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.load_duration_option(monotone, (2000,)),
+    height=420,
+    source=source_courbe,
+    date=str(courbe.index[0].year),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -717,11 +733,13 @@ ni stockage, ni démarrages, ni rampes. Hypothèse à lever plus tard.
 :::: {.columns}
 ::: {.column width="62%"}
 ```{python}
-#| classes: figure-colonne
-fig = plt.figure(figsize=(6.6, 5.2))
-investment.screening_method(fig, avec_delestage, monotone)
-style.add_source(fig, f"{source_options} ; {source_courbe}", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.screening_method_option(avec_delestage, monotone),
+    height=480,
+    source=f"{source_options} ; {source_courbe}",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="38%"}
@@ -808,11 +826,13 @@ heures_delestage = int((prix.attrs["marginale"] == "delestage").sum())
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=(6.2, 4.2))
-investment.price_duration(ax, prix, avec_delestage)
-style.add_source(fig, f"{source_options} ; {source_courbe}", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.price_duration_option(prix, avec_delestage),
+    height=420,
+    source=f"{source_options} ; {source_courbe}",
+    date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -853,10 +873,13 @@ def k(filiere, colonne="rente", chiffres=0):
 
 ::: {.figure-large}
 ```{python}
-fig = plt.figure(figsize=(10, 3.0))
-investment.rent_of(fig, prix, avec_delestage, rentes, "ccg")
-style.add_source(fig, f"{source_options} ; {source_courbe}", str(annee_prix))
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.rent_option(prix, avec_delestage, rentes, "ccg"),
+    height=330,
+    source=f"{source_options} ; {source_courbe}",
+    date=str(annee_prix),
+))
 ```
 :::
 

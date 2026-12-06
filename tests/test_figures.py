@@ -158,12 +158,11 @@ def test_graphiques_economie():
 def test_echarts_formateurs_et_typographie():
     """Options ECharts : JSON valide, formateurs « fn: » définis dans echarts.js, espaces insécables."""
     import json
-    import re
 
     import numpy as np
     import pandas as pd
 
-    from pyelec import ROOT, echarts
+    from pyelec import echarts
 
     mix = pd.DataFrame(
         {
@@ -195,12 +194,94 @@ def test_echarts_formateurs_et_typographie():
             groups=[(0, "G", 0, 0)],
         ),
     ]
-    script = (ROOT / "pyelec" / "echarts.js").read_text(encoding="utf-8")
+    _check_options(options)
+    assert " :" not in json.dumps(
+        echarts.core._typography({"t": "Production : 3 %"}), ensure_ascii=False
+    )
+
+
+def _check_options(options):
+    """JSON valide, formateurs « fn: » définis dans echarts.js."""
+    import json
+    import re
+
+    from pyelec import ROOT, echarts
+
+    script = (ROOT / "pyelec" / "echarts" / "echarts.js").read_text(encoding="utf-8")
     for option in options:
         block = echarts.chart(option, source="Test", date="2025")
         data = json.loads(re.search(r'application/json">(.*?)</script>', block).group(1))
         for name in set(re.findall(r'"fn:([\w-]+)"', json.dumps(data))):
             assert re.search(rf'(^|\s|"){re.escape(name)}"?:', script, re.MULTILINE), name
-    assert " :" not in json.dumps(
-        echarts._typography({"t": "Production : 3 %"}), ensure_ascii=False
+
+
+def test_echarts_court_terme():
+    """Options du court terme, et équilibre identique à la version matplotlib."""
+    from pyelec import bourse, dispatch, echarts
+
+    fleet, demand = dispatch.load_fleet(), dispatch.load_demand()
+    assets, clients = bourse.load_portfolio()
+    _check_options(
+        [
+            echarts.gas_cost_option(dispatch.gas_plant_costs()),
+            echarts.fuel_prices_option(dispatch.load_gas_prices(), dispatch.load_annual_prices()),
+            echarts.supply_curve_option(fleet),
+            *(echarts.equilibrium_option(fleet, demand.loc[s], surplus=True) for s in demand.index),
+            echarts.exchange_option(bourse.load_orders()),
+            echarts.portfolio_option(assets),
+            echarts.portfolio_option(assets, clients, answer=True),
+        ]
+    )
+    for s in demand.index:
+        fig, ax = plt.subplots()
+        assert dispatch.equilibrium(ax, fleet, demand.loc[s]) == dispatch.solve_equilibrium(
+            fleet, demand.loc[s]
+        )
+        plt.close(fig)
+
+
+def test_echarts_long_terme():
+    from pyelec import echarts, investment
+
+    options = investment.load_options()
+    shedding = investment.with_load_shedding(options, 3)
+    load = investment.load_curve()
+    ldc = investment.duration_curve(load)
+    prices = investment.hourly_prices(shedding, load)
+    rents = investment.inframarginal_rents(shedding, prices)
+    hours = {"nucleaire": 7500, "ccg": 4000}
+    _check_options(
+        [
+            echarts.lcoe_curves_option(options),
+            echarts.lcoe_discount_option(investment.lcoe_by_rate(hours), hours),
+            echarts.capture_price_option(investment.capture_price_example()),
+            echarts.annuity_option(options, "nucleaire"),
+            echarts.screening_curves_option(shedding, zoom=True),
+            echarts.screening_curves_option(shedding, lower=True, breakeven=True),
+            echarts.chronological_load_option(load),
+            echarts.load_duration_option(ldc, (2000,)),
+            echarts.screening_method_option(shedding, ldc),
+            echarts.price_duration_option(prices, shedding),
+            echarts.rent_option(prices, shedding, rents, "ccg"),
+        ]
+    )
+
+
+def test_echarts_cas_enr():
+    from pyelec import case_study, echarts
+
+    case = case_study.load_case()
+    levels = case_study.solar_levels()
+    fleet = case_study.optimal_fleet(case)
+    hourly = case_study.dispatch(case, {**fleet, "solaire": levels[0]})
+    _check_options(
+        [
+            echarts.solar_profile_option(case.solar_cf),
+            echarts.residual_duration_option(case, levels),
+            echarts.solar_dispatch_option(hourly, "2025-07-07"),
+            echarts.solar_price_duration_option(case, hourly, "nucleaire"),
+            echarts.co2_screening_option(case.with_co2(0.0), 80.0),
+            echarts.residual_reading_option(case, levels[1]),
+            echarts.solar_value_option(case_study.solar_values(case, fleet, [10.0, 20.0])),
+        ]
     )

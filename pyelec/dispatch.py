@@ -252,6 +252,59 @@ class Equilibrium:
     scarcity: bool
 
 
+@dataclass
+class DemandModel:
+    """Offre en paliers et demande stylisée d'une situation (`demand_model`).
+
+    La VOLL est hors d'échelle : l'axe des prix est interrompu à `y_break`, au-dessus
+    du coût de la filière la plus chère, et la VOLL est placée à `voll` sur cet axe.
+    Entre la VOLL et les prix visibles, la demande est une droite stylisée.
+    """
+
+    ordered: pd.DataFrame
+    cap: float
+    cmax: float
+    y_break: float
+    voll: float
+    q_rigid: float
+    width: float
+
+    def price(self, q):
+        """Prix demandé (position sur l'axe interrompu) pour la quantité `q` (GW)."""
+        q = np.asarray(q, float)
+        return np.clip(self.voll * (1 - (q - self.q_rigid) / self.width), 0, self.voll)
+
+
+def demand_model(fleet: pd.DataFrame, demand: pd.Series) -> DemandModel:
+    """Merit order du parc et demande stylisée (`demand` : `non_flexible`, `flexible`)."""
+    ordered = merit_order(fleet)
+    cmax = float(ordered["cout_variable"].max())
+    return DemandModel(
+        ordered=ordered,
+        cap=float(ordered["fin"].iloc[-1]),
+        cmax=cmax,
+        y_break=cmax * 1.3,  # haut de l'échelle réelle
+        voll=cmax * 1.75,  # position (stylisée) de la VOLL sur l'axe interrompu
+        q_rigid=float(demand["non_flexible"]),
+        width=float(demand["flexible"]),
+    )
+
+
+def solve_equilibrium(fleet: pd.DataFrame, demand: pd.Series) -> Equilibrium:
+    """Équilibre d'une situation : première filière dont le coût dépasse le prix demandé
+    à sa borne droite. Le prix n'est fiable que lorsqu'une filière est marginale.
+    Sinon (`scarcity`), c'est la position du prix de la demande sur l'axe interrompu."""
+    m = demand_model(fleet, demand)
+    for row in m.ordered.itertuples():
+        qd = m.q_rigid + m.width * (1 - row.cout_variable / m.voll)
+        if row.debut <= qd <= row.fin:
+            return Equilibrium(qd, row.cout_variable, 0.0, row.filiere, False)
+        if qd < row.debut:  # demande coupée sur la verticale entre deux paliers
+            return Equilibrium(row.debut, float(m.price(row.debut)), 0.0, None, True)
+    # la demande dépasse le parc
+    return Equilibrium(m.cap, float(m.price(m.cap)), max(m.q_rigid - m.cap, 0.0), None, True)
+
+
 def equilibrium(
     ax: plt.Axes,
     fleet: pd.DataFrame,
@@ -261,34 +314,13 @@ def equilibrium(
 ) -> Equilibrium:
     """Offre en paliers et demande à la VOLL, prix d'équilibre, surplus éventuels.
 
-    La VOLL est hors d'échelle : l'axe des prix est interrompu au-dessus du
-    coût de la filière la plus chère, et la demande est stylisée entre la VOLL
-    et les prix visibles. Les prix renvoyés ne sont fiables que lorsqu'une
-    filière est marginale ; sinon (`scarcity`), le prix est celui de la demande.
+    La VOLL est hors d'échelle : l'axe des prix est interrompu (`demand_model`).
+    Renvoie l'équilibre (`solve_equilibrium`).
     """
-    ordered = merit_order(fleet)
-    cap = float(ordered["fin"].iloc[-1])
-    cmax = float(ordered["cout_variable"].max())
-    y_break = cmax * 1.3  # haut de l'échelle réelle
-    voll = cmax * 1.75  # position (stylisée) de la VOLL sur l'axe interrompu
-    q_rigid, width = float(demand["non_flexible"]), float(demand["flexible"])
-
-    def demand_price(q):
-        return np.clip(voll * (1 - (np.asarray(q, float) - q_rigid) / width), 0, voll)
-
-    # Équilibre : première filière dont le coût dépasse le prix demandé à sa borne droite.
-    eq = None
-    for row in ordered.itertuples():
-        qd = q_rigid + width * (1 - row.cout_variable / voll)
-        if row.debut <= qd <= row.fin:
-            eq = Equilibrium(qd, row.cout_variable, 0.0, row.filiere, False)
-            break
-        if qd < row.debut:  # demande coupée sur la verticale entre deux paliers
-            p = float(demand_price(row.debut))
-            eq = Equilibrium(row.debut, p, 0.0, None, True)
-            break
-    if eq is None:  # la demande dépasse le parc
-        eq = Equilibrium(cap, float(demand_price(cap)), max(q_rigid - cap, 0.0), None, True)
+    m = demand_model(fleet, demand)
+    ordered, cap, cmax, y_break, voll = m.ordered, m.cap, m.cmax, m.y_break, m.voll
+    q_rigid, width, demand_price = m.q_rigid, m.width, m.price
+    eq = solve_equilibrium(fleet, demand)
 
     xmax = max(cap, q_rigid + width) * 1.06
     _axes(ax, xmax)
