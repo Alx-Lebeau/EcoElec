@@ -113,9 +113,27 @@ $presentation-h2-font-size: 1.3em;
   font-size: 0.42em !important;
   color: $gris-texte !important;
   text-align: left !important;
-  left: 3.4em !important;
+  left: 5.8em !important;
   bottom: 0.9em !important;
 }
+// Bouton d'accueil, à droite du bouton de menu (ajouté par `ecoelec generer`).
+.bouton-accueil {
+  position: fixed;
+  left: 46px;
+  bottom: 15px;
+  z-index: 31;
+  color: $gris-texte;
+  line-height: 0;
+  opacity: 0.85;
+}
+.bouton-accueil:hover {
+  color: $bleu;
+  opacity: 1;
+}
+.print-pdf .bouton-accueil {
+  display: none;
+}
+
 .reveal .slide-number {
   font-size: 0.42em !important;
   color: $gris-texte !important;

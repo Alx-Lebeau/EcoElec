@@ -37,13 +37,39 @@ MODULE_DECKS = {"base": (), "integral": OPTIONS}
 SHARED_SOURCES = ("commun/_macros.qmd", "pyelec", "data")
 
 
-def _charts(root: Path, sources: list[str]) -> dict:
-    """Chargement d'ECharts en fin de page si l'une des sources appelle `echarts.chart(`."""
-    if not any("echarts.chart(" in (root / s).read_text(encoding="utf-8") for s in sources):
-        return {}
-    from pyelec.echarts import loader_html  # import tardif : pandas, matplotlib
+# Bouton d'accueil (icône de maison, à côté du menu) : lien relatif vers l'accueil
+# quand le deck est servi dans l'arborescence du site (dossier `slides/` ou
+# `autonome/`), sinon adresse du site publié (deck autonome copié ailleurs).
+HOME_BUTTON = r"""```{{=html}}
+<a class="bouton-accueil" href="{url}/" title="Accueil du cours" aria-label="Accueil du cours">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+<script>
+(function () {{
+  var site = location.pathname.match(/^(.*\/)(slides|autonome)\/decks\//);
+  if (site) document.querySelector(".bouton-accueil").href = site[1] + "index.html";
+}})();
+</script>
+```"""
 
-    return {"include-after-body": [{"text": loader_html()}]}
+
+def _site_url(root: Path) -> str:
+    """Adresse du site publié (`site-cours` de `_quarto.yml`), vide si absente."""
+    path = root / "_quarto.yml"
+    config = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return (config or {}).get("site-cours", "").rstrip("/")
+
+
+def _after_body(root: Path, sources: list[str]) -> dict:
+    """Fin de page : bouton d'accueil, et ECharts si l'une des sources appelle
+    `echarts.chart(`."""
+    parts = [{"text": HOME_BUTTON.format(url=_site_url(root))}]
+    if any("echarts.chart(" in (root / s).read_text(encoding="utf-8") for s in sources):
+        from pyelec.echarts import loader_html  # import tardif : pandas, matplotlib
+
+        parts.append({"text": loader_html()})
+    return {"include-after-body": parts}
 
 
 def _fingerprint(root: Path, sources: list[str]) -> str:
@@ -123,7 +149,7 @@ def _module_decks(root: Path, out: Path, module: Module) -> list[Path]:
     missing = list(module.prerequisites)
     sources = [f"modules/{module.id}/slides.qmd"]
     fingerprint = _fingerprint(root, sources)
-    charts = _charts(root, sources)
+    charts = _after_body(root, sources)
     written = []
     for name, options in MODULE_DECKS.items():
         front = _front_matter(
@@ -160,7 +186,7 @@ def _session_deck(root: Path, track: Track, session: Session) -> str:
         subtitle=f"{track.title} — séance {session.number}",
         footer=f"{track.title} — séance {session.number}",
         ecoelec={"vue": "version", "empreinte": _fingerprint(root, sources)},
-        **_charts(root, sources),
+        **_after_body(root, sources),
     )
     blocks = []
     if session.introduction:
