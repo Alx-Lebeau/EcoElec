@@ -208,47 +208,6 @@ Courbe générique : sa forme propre à l'électricité (VOLL, usages flexibles)
 décrite dans le module court terme.
 :::
 
-## Prix et tarif
-
-:::: {.columns}
-::: {.column width="50%"}
-**Prix**
-
-- Montant par MWh échangé sur un marché.
-- Résulte de l'offre et de la demande.
-- Varie à chaque pas du marché de gros.
-:::
-::: {.column width="50%"}
-**Tarif**
-
-- Barème du consommateur final, fixé à l'avance.
-- Abonnement (puissance) et part variable (kWh).
-- Réglementé ou contractuel.
-
-::: {.formel}
-$$
-\text{facture} = a \, P_{\text{souscrite}} + b \, E
-$$
-:::
-:::
-::::
-
-::: {.attention}
-Les consommateurs voient le tarif, pas le prix de gros : leur demande y réagit peu.
-:::
-
-::: {.notes}
-Le tarif peut transmettre une partie du signal prix : heures pleines et heures
-creuses, offres à pointe mobile, offres indexées sur le prix de gros. Mais la
-plupart des ménages paient un prix par kWh constant sur des mois.
-
-Réglementé : tarifs réglementés de vente, tarifs d'utilisation des réseaux.
-Contractuel : offres de marché des fournisseurs.
-
-Les tarifs de réseau (TURPE) seront vus dans le module réseaux, les tarifs
-réglementés de vente dans le module market design.
-:::
-
 ## Le surplus social {partie="Surplus et optimum"}
 
 :::: {.columns}
@@ -431,6 +390,47 @@ marché pourrait s'écarter du planificateur : pouvoir de marché, plafonds de p
 demande qui ne voit pas le prix, pollution, monopole naturel des réseaux.
 :::
 
+## Prix et tarif
+
+:::: {.columns}
+::: {.column width="50%"}
+**Prix**
+
+- Montant par MWh échangé sur un marché.
+- Résulte de l'offre et de la demande.
+- Varie à chaque pas du marché de gros.
+:::
+::: {.column width="50%"}
+**Tarif**
+
+- Barème du consommateur final, fixé à l'avance.
+- Abonnement (puissance) et part variable (kWh).
+- Réglementé ou contractuel.
+
+::: {.formel}
+$$
+\text{facture} = a \, P_{\text{souscrite}} + b \, E
+$$
+:::
+:::
+::::
+
+::: {.attention}
+Les consommateurs voient le tarif, pas le prix de gros : leur demande y réagit peu.
+:::
+
+::: {.notes}
+Le tarif peut transmettre une partie du signal prix : heures pleines et heures
+creuses, offres à pointe mobile, offres indexées sur le prix de gros. Mais la
+plupart des ménages paient un prix par kWh constant sur des mois.
+
+Réglementé : tarifs réglementés de vente, tarifs d'utilisation des réseaux.
+Contractuel : offres de marché des fournisseurs.
+
+Les tarifs de réseau (TURPE) seront vus dans le module réseaux, les tarifs
+réglementés de vente dans le module market design.
+:::
+
 ## À retenir {partie="Synthèse"}
 
 ::: {.a-retenir}
@@ -439,12 +439,12 @@ demande qui ne voit pas le prix, pollution, monopole naturel des réseaux.
    inclut les coûts fixes de la capacité ajoutée.
 2. **Valeur** : l'utilité se mesure en euros par la disposition à payer, et
    l'utilité marginale décroît.
-3. **Prix et tarif** : le prix se forme sur un marché, le tarif est le barème
-   payé par le consommateur final.
-4. **Optimum** : utilité marginale = coût marginal, et le surplus social y est
+3. **Optimum** : utilité marginale = coût marginal, et le surplus social y est
    maximal (*first best*). Un marché concurrentiel le retrouve en théorie.
-5. **La question du cours** : le marché atteint-il l'optimum du planificateur
+4. **La question du cours** : le marché atteint-il l'optimum du planificateur
    bienveillant, à court terme et à long terme ?
+5. **Prix et tarif** : le prix se forme sur un marché, le tarif est le barème
+   payé par le consommateur final.
 :::
 
 ::: {.notes}

@@ -2,9 +2,10 @@ titre: "Le cadre d'analyse économique"
 prerequis: [systeme]
 objectifs:
   - Distinguer coûts fixes, variables et marginaux, à court et à long terme
-  - Définir l'utilité des consommateurs, le prix et le tarif
+  - Définir l'utilité des consommateurs
   - Caractériser l'optimum (first best) et le surplus social
   - Comparer le planificateur bienveillant et l'équilibre de marché
+  - Distinguer le prix de marché et le tarif payé par le consommateur final
 duree: 20                            # minutes de la base
 supplements: {formel: 5}             # approfondissement : à estimer
 tp: []

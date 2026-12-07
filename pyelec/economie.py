@@ -89,8 +89,13 @@ def optimum_point(voll: bool = False) -> tuple[float, float]:
     return float(q), float(marginal_cost(q))
 
 
-def _concept_axes(ax: plt.Axes, xlabel: str, ylabel: str, xmax=Q_MAX, ymax=Y_MAX) -> None:
-    """Axes de schéma : sans graduations ni grille, flèches au bout des axes."""
+def _concept_axes(
+    ax: plt.Axes, xlabel: str, ylabel: str, xmax=Q_MAX, ymax=Y_MAX, ylabel_x: float = 0.03
+) -> None:
+    """Axes de schéma : sans graduations ni grille, flèches au bout des axes.
+
+    `ylabel_x` : position du nom de l'axe des ordonnées (fraction de la largeur).
+    """
     ax.set_xlim(0, xmax * 1.08)
     ax.set_ylim(0, ymax * 1.08)
     ax.set_xticks([])
@@ -102,7 +107,7 @@ def _concept_axes(ax: plt.Axes, xlabel: str, ylabel: str, xmax=Q_MAX, ymax=Y_MAX
     ax.plot(1, 0, ">", color=TEXT, transform=ax.transAxes, clip_on=False, ms=6)
     ax.plot(0, 1, "^", color=TEXT, transform=ax.transAxes, clip_on=False, ms=6)
     ax.set_xlabel(xlabel, color=TEXT, loc="right", fontsize=13)
-    ax.text(0.03, 1.0, ylabel, transform=ax.transAxes, ha="left", va="top", color=TEXT,
+    ax.text(ylabel_x, 1.0, ylabel, transform=ax.transAxes, ha="left", va="top", color=TEXT,
             fontsize=13)  # fmt: skip
 
 
@@ -243,9 +248,11 @@ HOURS = 8760
 
 def long_run_marginal_cost(ax: plt.Axes) -> None:
     """Coût marginal de long terme d'une hausse de demande de 1 MW pendant h heures : CV + CF/h."""
-    _concept_axes(ax, "Durée de la hausse de demande (h/an)", "€/MWh", xmax=HOURS)
+    # Nom de l'axe décalé : la courbe sort par le haut du cadre, près de l'axe.
+    _concept_axes(ax, "Durée de la hausse de demande (h/an)", "€/MWh", xmax=HOURS, ylabel_x=0.1)
     cf, cv = 455.0, 0.25  # coût fixe annuel et coût variable, unités arbitraires
-    h = np.linspace(650, HOURS, 300)
+    # Depuis l'axe des ordonnées : la courbe sort par le haut du cadre (coupée par les axes).
+    h = np.geomspace(HOURS / 200, HOURS, 400)
     lrmc = cv + cf / h
     ax.fill_between(h, 0, cv, color=_shade(SUPPLY, 0.45), lw=0)
     ax.fill_between(h, cv, lrmc, color=_shade(SUPPLY, 0.78), lw=0)
