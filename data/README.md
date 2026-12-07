@@ -145,6 +145,21 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   différent), sauf en 2022 où le PEG a coté en moyenne 22,3 €/MWh sous le TTF (CRE,
   rapport 2022).
 
+### `couts/prix-co2-trimestriel.csv`
+
+- **Contenu** : prix trimestriel moyen du quota européen de CO₂ (EUA), en €/t, du
+  premier trimestre 2009 au dernier trimestre observé (`trimestre`, `co2_eur_t`).
+- **Source** : Banque centrale européenne, hypothèses techniques des projections
+  macroéconomiques des services de l'Eurosystème (jeu de données MPD, série
+  `MPD.Q.U2.ETS.E.S26.0000`, projections de septembre 2026). Réutilisation libre avec
+  mention de la source (politique de réutilisation des statistiques de la BCE).
+  `couts/telecharger_co2.py` régénère le fichier (`uv run data/couts/telecharger_co2.py`).
+- **Précautions** : chaque exercice de projection publie une nouvelle version de la
+  série (constante `VINTAGE` du script). Les trimestres projetés (statut « F ») sont
+  écartés. Moyennes annuelles proches de celles de la CRE (`prix-gaz-co2.csv`) : 80,9
+  contre 81,3 €/t en 2022, 83,6 contre 85,3 en 2023. Pas de données avant 2009 (phase 1
+  du marché, 2005-2007, aux quotas non reportables).
+
 ### `couts/centrales-gaz.csv` et `couts/gaz-naturel.csv`
 
 - **Contenu** : rendement sur pouvoir calorifique inférieur (`rendement_pci`) et coût
@@ -169,13 +184,19 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
 ### `exemple/parc-court-terme.csv` et `exemple/demande-court-terme.csv`
 
 - **Contenu** : parc illustratif du module court terme, capacité disponible (GW) de
-  quatre filières et valeur d'usage (€/MWh) de celles qui n'achètent pas de
-  combustible. Le coût variable des CCG et des TAC est calculé depuis `couts/`.
+  huit paliers (renouvelables, fil de l'eau, nucléaire, lacs à valeur d'usage moyenne,
+  CCG, stations de transfert d'énergie par pompage ou STEP, lacs à valeur d'usage
+  haute, TAC) et valeur d'usage (€/MWh) de ceux qui
+  n'achètent pas de combustible. Le coût variable des CCG et des TAC est calculé
+  depuis `couts/`.
   Demande illustrative pour deux situations : usages non flexibles (GW, valorisés
   à la VOLL) et largeur de la partie flexible (GW).
 - **Source** : valeurs choisies pour l'exemple, ordres de grandeur d'une heure
-  d'hiver en France sans prétention de réalisme. La valeur d'usage du nucléaire
-  n'est pas calculée.
+  d'hiver en France sans prétention de réalisme. Les valeurs d'usage du nucléaire et
+  des lacs et des STEP ne sont pas calculées : celles des lacs sont choisies juste sous
+  le coût variable des CCG (valeur moyenne) et des TAC (valeur haute), celle des STEP
+  entre les deux, ordre vérifié par
+  `tests/test_dispatch.py` à chaque mise à jour des prix du gaz et du CO₂.
 - **Licence** : CC BY-SA 4.0.
 
 ### `exemple/ordres-bourse.csv`
@@ -257,6 +278,22 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   consentement à payer, 46 k€/MWh par le consentement à accepter, même étude). Elle
   doit être réestimée au moins tous les cinq ans (méthodologie de l'ACER).
 
+### `couts/voll-secteurs.csv` et `couts/voll-variantes.csv`
+
+- **Contenu** : VOLL estimées par RTE (k€/MWh) pour cinq secteurs (agriculture,
+  infrastructure, tertiaire, industrie, résidentiel), et variantes de l'estimation
+  d'ensemble : consentement à payer, consentement à accepter, avec et sans prévenance
+  la veille, estimation précédente de 2011.
+- **Source** : RTE, *Proposition pour la mise à jour du critère de sécurité du système
+  électrique français* (2022) : figure 3 p. 13 (VOLL sectorielles, méthode du coût
+  direct), p. 13 (9 et 46 k€/MWh), p. 14 (41 et 25 k€/MWh), p. 15 (environ 20 k€/MWh
+  en 2011). Entrée `rte-critere-securite-2022` de `commun/biblio.bib`. Saisie manuelle,
+  valeurs lues sur les étiquettes de la figure.
+- **Précautions** : la moyenne des VOLL sectorielles, pondérée par la consommation sur
+  le réseau de distribution, donne la VOLL retenue (33 k€/MWh,
+  `securite-approvisionnement.csv`). Les poids ne sont pas publiés. Incertitude de
+  l'ordre de ± 20 % (intervalle de confiance à 95 %).
+
 ### `exemple/semaine-vent.csv`
 
 - **Contenu** : semaine stylisée, prix journalier (€/MWh) et production éolienne
@@ -278,6 +315,41 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   de `commun/biblio.bib`. Saisie manuelle.
 - **Précautions** : prix en euros courants, avant indexation. Le prix des lauréats sert
   d'ordre de grandeur du LCOE : c'est le prix garanti qui rend les projets rentables.
+
+### `previsions/erreur-previsions-2025.csv`
+
+- **Contenu** : erreur absolue moyenne des prévisions météorologiques horaires de 2025
+  selon leur échéance (1 à 7 jours) : température à 2 m (°C), moyenne de huit grandes
+  agglomérations, et vent à 100 m (m/s), moyenne de cinq zones de parcs éoliens.
+- **Source** : Open-Meteo, archive des prévisions passées (*Previous Runs API*),
+  modèle IFS du Centre européen de prévision météorologique à moyen terme (CEPMMT) à
+  0,25°, entrée `open-meteo-previous-runs` de `commun/biblio.bib`.
+- **Traitements** : chaque prévision émise N jours plus tôt est comparée à la
+  prévision du jour même, prise comme référence (pas aux observations). Points et
+  calcul dans `previsions/telecharger.py ANNÉE`, qui régénère le fichier.
+- **Précautions** : ordre de grandeur de la dégradation des prévisions avec
+  l'échéance, pas une mesure de la qualité des prévisions de RTE. Erreur à J-1 sous
+  estimée par rapport aux observations (référence elle-même prévue).
+- **Licence** : CC BY 4.0 (Open-Meteo, données ouvertes du CEPMMT).
+
+### `exploitation/demarrage-centrales.csv`
+
+- **Contenu** : délai de démarrage (minutes, minimum et maximum de la fourchette) par
+  filière et état thermique : à chaud (arrêt récent), tiède, à froid (arrêt de
+  plusieurs jours). Une seule valeur (`tous`) quand le délai ne dépend pas de la
+  durée d'arrêt (turbine à combustion, hydraulique).
+- **Source** : Agence internationale de l'énergie (AIE), *Status of Power System
+  Transformation 2018, Technical Annexes*, entrée `iea-flexibility-annexes-2018` de
+  `commun/biblio.bib` : technologies déployées des tableaux B.1 (charbon
+  supercritique), B.3 (turbine à combustion de grande taille), B.5 (cycle combiné),
+  B.7 (réacteur à eau légère) et B.10 (grande hydraulique de lacs, de 0 à 100 % en
+  5 minutes). Saisie manuelle.
+- **Précautions** : fourchettes internationales, pas les valeurs du parc français.
+  Le catalogue technologique de l'Agence danoise de l'énergie (repris par PyPSA
+  *technology-data*) donne des ordres de grandeur cohérents pour les turbines à gaz et
+  les cycles combinés. Le PEMMDB du TYNDP 2024 (ENTSO-E) publie les rampes et
+  puissances minimales du parc français, mais pas les délais de démarrage.
+- **Licence** : chiffres cités avec leur source (rapport © OCDE/AIE 2018).
 
 ## À migrer
 

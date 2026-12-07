@@ -4,6 +4,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
 from pyelec.schema import FADED, TAGS, _Ctx, grid_diagram
 
@@ -94,7 +95,6 @@ def test_flux_kirchhoff_triangle():
 
 
 def test_variabilite_pente_thermosensible():
-    import numpy as np
     import pandas as pd
 
     from pyelec.figures import load_variability
@@ -159,7 +159,6 @@ def test_echarts_formateurs_et_typographie():
     """Options ECharts : JSON valide, formateurs « fn: » définis dans echarts.js, espaces insécables."""
     import json
 
-    import numpy as np
     import pandas as pd
 
     from pyelec import echarts
@@ -224,8 +223,9 @@ def test_echarts_court_terme():
     _check_options(
         [
             echarts.gas_cost_option(dispatch.gas_plant_costs()),
-            echarts.fuel_prices_option(dispatch.load_gas_prices(), dispatch.load_annual_prices()),
+            echarts.fuel_prices_option(dispatch.load_gas_prices(), dispatch.load_co2_prices()),
             echarts.supply_curve_option(fleet),
+            echarts.voll_option(dispatch.load_voll_by_sector(), 33000.0),
             *(echarts.equilibrium_option(fleet, demand.loc[s], surplus=True) for s in demand.index),
             echarts.exchange_option(bourse.load_orders()),
             echarts.portfolio_option(assets),
@@ -285,3 +285,24 @@ def test_echarts_cas_enr():
             echarts.solar_value_option(case_study.solar_values(case, fleet, [10.0, 20.0])),
         ]
     )
+
+
+def test_horizons():
+    """Prévisions meilleures à courte échéance, démarrages compatibles avec le J-1."""
+    from pyelec import echarts, horizons
+
+    errors = horizons.load_forecast_errors()
+    assert errors.index.min() == 1
+    assert (errors.diff().dropna() > 0).all().all()  # l'erreur croît avec l'échéance
+    times = horizons.load_start_up_times()
+    assert list(times.index) == horizons.PLANTS
+    spot = horizons.SPOT_LEAD_HOURS[0] * 60
+    assert (times.drop("nucleaire")["max_minutes"] < spot).all()
+    assert times.loc["nucleaire", "max_minutes"] > spot  # nucléaire à froid : plus que le J-1
+    fig, (a, b, c) = plt.subplots(1, 3)
+    horizons.forecast_errors(a, errors)
+    horizons.start_up_times(b, times)
+    horizons.market_timeline(c)
+    plt.close(fig)
+    assert echarts.forecast_errors_option(errors)["series"]
+    assert echarts.start_up_option(times)["series"]

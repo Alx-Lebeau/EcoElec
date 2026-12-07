@@ -19,7 +19,7 @@ la cellule du premier graphique, que les marques peuvent retirer du deck.
 Organisation : `core` (bloc HTML, réglages et éléments de dessin communs), puis un
 fichier par thème, qui reprend les figures matplotlib du module de même nom
 (`pyelec.dispatch`, `pyelec.investment`, `pyelec.case_study`) : `system` (module
-système), `dispatch` (court terme), `investment` (long terme), `case_study` (étude
+système), `dispatch` et `horizons` (court terme), `investment` (long terme), `case_study` (étude
 de cas EnR). Les figures matplotlib restent la version statique (poly, TP).
 """
 
@@ -40,7 +40,9 @@ from pyelec.echarts.dispatch import (
     gas_cost_option,
     portfolio_option,
     supply_curve_option,
+    voll_option,
 )
+from pyelec.echarts.horizons import forecast_errors_option, start_up_option
 from pyelec.echarts.investment import (
     annuity_option,
     capture_price_option,
@@ -68,6 +70,7 @@ __all__ = [
     "co2_screening_option",
     "equilibrium_option",
     "exchange_option",
+    "forecast_errors_option",
     "fr",
     "fuel_prices_option",
     "gas_cost_option",
@@ -90,5 +93,7 @@ __all__ = [
     "solar_price_duration_option",
     "solar_profile_option",
     "solar_value_option",
+    "start_up_option",
     "supply_curve_option",
+    "voll_option",
 ]

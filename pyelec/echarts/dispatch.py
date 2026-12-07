@@ -17,8 +17,11 @@ from pyelec.dispatch import (
     PRODUCER,
     VOM,
     demand_model,
+    low_co2_period,
     merit_order,
+    short_label,
     solve_equilibrium,
+    spaced_ticks,
 )
 from pyelec.echarts.core import (
     FONT,
@@ -40,7 +43,7 @@ from pyelec.echarts.core import (
     texts,
     tooltip,
 )
-from pyelec.palette import color, label
+from pyelec.palette import SECTOR_COLORS, SECTOR_LABELS, color, label
 from pyelec.schema import ACCENTS, _shade
 
 EUR_MWH = f"{NNBSP}€/MWh"
@@ -93,6 +96,36 @@ def _steps(ordered: pd.DataFrame, start: str, end: str, value: str, name: str, u
         for a, b in itertools.pairwise(rows)
     ]
     return [boxes(items), *series, segments(joins, z=3)]
+
+
+def _step_labels(ordered: pd.DataFrame, cap: float, left: float, short: bool = False) -> list[dict]:
+    """Noms des paliers : au milieu des larges, au bout des étroits, le premier contre l'axe.
+
+    Un palier au même coût que le précédent (deux filières à coût nul) a son nom une
+    ligne plus haut, aligné sur celui du précédent. `left` : abscisse du nom du premier
+    palier. `short` : noms sans précision de palier (`dispatch.short_label`).
+    """
+    labels, rank = [], 0
+    for i, row in enumerate(ordered.itertuples()):
+        same = i > 0 and row.cout_variable == ordered["cout_variable"].iloc[i - 1]
+        rank = rank + 1 if same else 0
+        narrow = row.capacite < 0.2 * cap
+        if not same:
+            x, align = (row.fin, "right") if narrow else ((row.debut + row.fin) / 2, "center")
+            if row.debut == 0:
+                x, align = left, "left"
+        labels.append(
+            {
+                "x": x,
+                "y": row.cout_variable,
+                "text": short_label(row.filiere) if short else row.nom,
+                "pos": "top",
+                "align": align,
+                "offset": [0, -round(SIZE * 1.2) * rank],
+                "color": _shade(color(row.filiere), -0.3),
+            }
+        )
+    return labels
 
 
 # ---------------------------------------------------------------------------
@@ -182,51 +215,61 @@ def gas_cost_option(costs: pd.DataFrame) -> dict:
 # Prix du gaz et du CO₂
 
 
-def fuel_prices_option(gas: pd.Series, annual: pd.DataFrame, start: str = "2019") -> dict:
-    """Prix mensuel du gaz (TTF) et prix annuel du CO₂ (moyenne, minimum, maximum).
+def fuel_prices_option(gas: pd.Series, co2: pd.Series, start: str = "2019") -> dict:
+    """Prix mensuel du gaz (TTF) depuis `start`, prix trimestriel du CO₂ sur toute la série.
 
-    Comme `dispatch.fuel_prices`. Infobulle : valeur du mois ou de l'année.
+    Comme `dispatch.fuel_prices`. Infobulle : valeur du mois ou du trimestre.
     """
     gas = gas[gas.index >= start]
-    c = color("gaz")
     peak = gas.idxmax()
-    co2 = annual.dropna(subset=["co2_eur_t"])
-    years = [str(int(y)) for y in co2.index]
-    span = co2.dropna(subset=["co2_min", "co2_max"])
-    bars = [round(float(v), 1) for v in co2["co2_eur_t"]]
-    whiskers = [
-        segment(str(int(y)), r.co2_min, str(int(y)), r.co2_max, TEXT, 1.5)
-        for y, r in span.iterrows()
-    ]
-    caps = [[str(int(y)), v] for y, v in span["co2_min"].items()]
-    caps += [[str(int(y)), v] for y, v in co2["co2_max"].items()]
+    first, last = low_co2_period(co2)
+    middle = first + (last - first) / 2
+
+    def points(s: pd.Series) -> list:
+        return [[d.strftime("%Y-%m-%d"), round(float(v), 1)] for d, v in s.items()]
+
     return _base(
         title=[
             _title("Gaz au TTF (€/MWh PCS, moyenne mensuelle)", 50, 0, 20),
-            _title("Quota de CO₂ (€/t, moyenne annuelle et extrêmes)", "64%", 0, 20),
+            _title("Quota de CO₂ (€/t, moyenne trimestrielle)", "60%", 0, 20),
         ],
         grid=[
-            {"left": 50, "right": "40%", "top": 44, "bottom": 30},
-            {"left": "66%", "right": 10, "top": 44, "bottom": 30},
+            {"left": 50, "right": "44%", "top": 44, "bottom": 30},
+            {"left": "62%", "right": 14, "top": 44, "bottom": 30},
         ],
         xAxis=[
-            axis("time", 0, split=False, axisLabel={"formatter": "{yyyy}", "hideOverlap": True}),
-            axis("category", 1, data=years, split=False),
+            axis(
+                grid=g,
+                kind="time",
+                split=False,
+                axisLabel={"formatter": "{yyyy}", "hideOverlap": True},
+            )
+            for g in (0, 1)
         ],
         yAxis=[
             axis(grid=0, max=round(float(gas.max()) * 1.1), axisLine={"show": False}),
-            axis(grid=1, max=round(float(co2["co2_max"].max()) * 1.12), axisLine={"show": False}),
+            axis(grid=1, max=round(float(co2.max()) * 1.15), axisLine={"show": False}),
         ],
         tooltip=tooltip("axis"),
         series=[
             line(
-                [[d.strftime("%Y-%m-%d"), round(float(v), 1)] for d, v in gas.items()],
-                c,
+                points(gas),
+                color("gaz"),
                 2.5,
                 name="Gaz au TTF",
                 area_to=0,
                 area_opacity=0.15,
                 tooltip="fn:eur-mwh",
+            ),
+            line(
+                points(co2),
+                CO2,
+                2.5,
+                name="Quota de CO₂",
+                grid=1,
+                area_to=0,
+                area_opacity=0.15,
+                tooltip="fn:eur-t",
             ),
             texts(
                 [
@@ -242,26 +285,18 @@ def fuel_prices_option(gas: pd.Series, annual: pd.DataFrame, start: str = "2019"
                     }
                 ]
             ),
-            {
-                "type": "bar",
-                "name": "Quota de CO₂",
-                "tooltip": {"valueFormatter": "fn:eur-t"},
-                "xAxisIndex": 1,
-                "yAxisIndex": 1,
-                "barWidth": "60%",
-                "itemStyle": {"color": CO2, "opacity": 0.85},
-                "label": {
-                    "show": True,
-                    "position": "inside",
-                    "formatter": "fn:entier",
-                    "color": "#fff",
-                    "fontWeight": "bold",
-                    "fontSize": SIZE_AXIS,
-                },
-                "data": bars,
-            },
-            segments(whiskers, grid=1),
-            marks(caps, TEXT, [14, 2], grid=1, symbol="rect"),
+            texts(
+                [
+                    {
+                        "x": middle.strftime("%Y-%m-%d"),
+                        "y": 14,
+                        "text": f"sous 10{NNBSP}€/t\n({first.year}-{last.year})",
+                        "pos": "top",
+                        "bold": False,
+                    }
+                ],
+                grid=1,
+            ),
         ],
     )
 
@@ -278,25 +313,8 @@ def supply_curve_option(fleet: pd.DataFrame) -> dict:
     ordered = merit_order(fleet).assign(nom=lambda d: d["filiere"].map(label))
     cap = float(ordered["fin"].iloc[-1])
     top = float(ordered["cout_variable"].max()) * 1.3
-    labels = []
-    for row in ordered.itertuples():
-        narrow = row.capacite < 0.2 * cap
-        x, pos, align = (
-            (row.fin, "top", "right") if narrow else ((row.debut + row.fin) / 2, "top", "center")
-        )
-        if row.debut == 0:
-            x, align = cap * 0.005, "left"
-        labels.append(
-            {
-                "x": x,
-                "y": row.cout_variable,
-                "text": row.nom,
-                "pos": pos,
-                "align": align,
-                "color": _shade(color(row.filiere), -0.3),
-            }
-        )
-    ticks = _x_ticks(ordered["fin"]) + _y_ticks(ordered["cout_variable"])
+    labels = _step_labels(ordered, cap, cap * 0.005)
+    ticks = _x_ticks(spaced_ticks(ordered["fin"], 0.06 * cap)) + _y_ticks(ordered["cout_variable"])
     return _base(
         grid={"left": 74, "right": 20, "top": 16, "bottom": 66},
         xAxis=axis(
@@ -373,22 +391,7 @@ def equilibrium_option(
         series.append(boxes(prod, z=0))
     series += _steps(ordered, "debut", "fin", "cout_variable", "nom", "GW")
     if not surplus:
-        labels = []
-        for row in ordered.itertuples():
-            narrow = row.capacite < 0.2 * m.cap
-            x, align = (row.fin, "right") if narrow else ((row.debut + row.fin) / 2, "center")
-            if row.debut == 0:
-                x, align = xmax * 0.005, "left"
-            labels.append(
-                {
-                    "x": x,
-                    "y": row.cout_variable,
-                    "text": row.nom,
-                    "pos": "top",
-                    "align": align,
-                    "color": _shade(color(row.filiere), -0.3),
-                }
-            )
+        labels = _step_labels(ordered, m.cap, xmax * 0.005, short=True)
         series.append(texts(labels))
 
     demand_line = [[0, m.voll], [m.q_rigid, m.voll], [m.q_rigid + m.width, 0]]
@@ -497,6 +500,62 @@ def equilibrium_option(
         yAxis=axis(name="€/MWh", name_gap=52, min=0, max=round(ymax, 1), labels=False, split=False),
         tooltip=tooltip(),
         series=series,
+    )
+
+
+# ---------------------------------------------------------------------------
+# VOLL par secteur
+
+
+def voll_option(sectors: pd.Series, voll: float) -> dict:
+    """VOLL sectorielles et VOLL retenue (`voll`, €/MWh), en k€/MWh, barres horizontales.
+
+    Comme `dispatch.voll_by_sector`. Infobulle : valeur de la barre.
+    """
+    voll_k = voll / 1000
+    names = [SECTOR_LABELS[s] for s in sectors.index] + ["VOLL retenue"]
+    colors = [SECTOR_COLORS[s] for s in sectors.index] + [DEMAND]
+    values = [float(v) for v in sectors] + [voll_k]
+    return _base(
+        grid={"left": 150, "right": 40, "top": 10, "bottom": 50},
+        xAxis=axis(
+            name="k€/MWh", name_gap=32, max=round(max(values) * 1.12), axisLine={"show": False}
+        ),
+        yAxis=axis(
+            "category",
+            data=names,
+            split=False,
+            inverse=True,
+            axisLabel={"color": TEXT, "fontSize": SIZE},
+        ),
+        tooltip=tooltip("item"),
+        series=[
+            {
+                "type": "bar",
+                "name": "VOLL",
+                "barWidth": "62%",
+                "tooltip": {"valueFormatter": "fn:keur-mwh"},
+                "label": {
+                    "show": True,
+                    "position": "right",
+                    "formatter": "fn:entier",
+                    "color": TEXT,
+                    "fontWeight": "bold",
+                    "fontSize": SIZE,
+                },
+                "data": [
+                    {"value": v, "itemStyle": {"color": c}}
+                    for v, c in zip(values, colors, strict=True)
+                ],
+                "markLine": {
+                    "silent": True,
+                    "symbol": "none",
+                    "label": {"show": False},
+                    "lineStyle": {"color": DEMAND, "type": [5, 4], "width": 1.3},
+                    "data": [{"xAxis": voll_k}],
+                },
+            }
+        ],
     )
 
 

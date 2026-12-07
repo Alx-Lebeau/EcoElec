@@ -57,6 +57,82 @@ couplage européen), pas de contraintes techniques (démarrages, minimums techni
 rampes). Elles reviennent dans les modules suivants.
 :::
 
+## Un horizon : la veille pour le lendemain
+
+```{python}
+import pandas as pd
+
+from pyelec import DATA_DIR, horizons
+
+erreurs = horizons.load_forecast_errors()
+demarrages = horizons.load_start_up_times()
+thermo = pd.read_csv(DATA_DIR / "consommation" / "thermosensibilite-rte.csv")
+thermo = thermo.set_index("indicateur").loc["thermosensibilite_hiver", "valeur"]
+erreur_j1 = erreurs.loc[1, "temperature_c"]
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+**Prévoir** : l'erreur croît avec l'échéance
+
+```{python}
+#| output: asis
+print(echarts.chart(
+    echarts.forecast_errors_option(erreurs),
+    height=255,
+    source="Open-Meteo, prévisions du CEPMMT",
+    date="2025",
+))
+```
+:::
+::: {.column width="50%"}
+**Mobiliser** : démarrer prend du temps
+
+```{python}
+#| output: asis
+print(echarts.chart(
+    echarts.start_up_option(demarrages),
+    height=255,
+    source="AIE",
+    date="2018",
+))
+```
+:::
+::::
+
+::: {.sous-schema}
+Le module se place **la veille pour le lendemain** (**J-1**) : des prévisions déjà
+fiables, et encore le temps de démarrer presque toutes les centrales.
+:::
+
+::: {.notes}
+L'électricité d'une heure donnée s'échange à plusieurs horizons (slide « Une séquence
+de marchés », en fin de module). Le module se place au marché spot de la veille
+(J-1), compromis entre deux contraintes opposées.
+
+Prévoir : plus la livraison approche, plus les prévisions de température (donc de
+demande) et de vent (donc de production éolienne) sont fiables. Erreur moyenne des
+prévisions du Centre européen de prévision météorologique à moyen terme (CEPMMT) sur
+2025, comparées à la prévision du jour même : température dans huit grandes
+agglomérations, vent à 100 m (hauteur des éoliennes) sur cinq zones de parcs
+éoliens. Unités différentes, donc indice : 100 pour l'erreur à J-1, l'erreur à J-7
+vaut `{python} number(horizons.relative_errors(erreurs).loc[7, "temperature_c"])` pour la
+température. Valeurs absolues dans les infobulles. À J-1, l'erreur sur la
+température est de `{python} number(erreur_j1, 1)` °C, à J-7 de
+`{python} number(erreurs.loc[7, "temperature_c"], 1)` °C. Avec une thermosensibilité
+de `{python} number(thermo, 1)` GW par degré en hiver, l'erreur à J-1 représente
+déjà environ `{python} number(erreur_j1 * thermo, 1)` GW de demande.
+
+Mobiliser : une centrale ne produit pas dès qu'on le décide. Délais de démarrage de
+l'Agence internationale de l'énergie (AIE), à chaud (arrêt récent) et à froid (arrêt
+de plusieurs jours). Le spot laisse `{python} horizons.SPOT_LEAD_HOURS[0]` à
+`{python} horizons.SPOT_LEAD_HOURS[1]` heures entre l'enchère et la livraison :
+assez pour démarrer un cycle combiné même à froid, pas pour un réacteur nucléaire
+arrêté à froid (`{python} number(demarrages.loc["nucleaire", "max_minutes"] / 1440)`
+jours), dont la disponibilité se programme plus tôt. Hydraulique : centrales de lacs,
+de l'arrêt à la pleine puissance.
+:::
+
 ## Le planificateur bienveillant, à court terme
 
 ::: {.figure-large}
@@ -70,9 +146,9 @@ plt.show()
 
 ::: {.sous-schema}
 Le **planificateur bienveillant** connaît tous les coûts et vise le surplus social
-maximal. Ici, il ne choisit pas le parc : il exploite celui qui existe. Quatre types de
-centrales, renouvelables, nucléaire, cycles combinés au gaz (**CCG**) et turbines à
-combustion (**TAC**), pour servir la demande d'une heure donnée, connue à l'avance.
+maximal. Ici, il ne choisit pas le parc : il exploite celui qui existe. Centrales
+renouvelables, hydrauliques, nucléaires, cycles combinés au gaz (**CCG**) et turbines
+à combustion (**TAC**), pour servir la demande d'une heure donnée, connue à l'avance.
 
 **Quelles centrales faire produire ?**
 :::
@@ -83,7 +159,11 @@ fictive qui connaît tout et maximise le surplus social. Le même personnage rev
 long terme, où il choisit aussi le parc. Ici, son horizon est le court terme : parc
 donné, seules la production et la consommation se décident.
 
-Turbine à combustion : au gaz ou au fioul (ici au gaz). Capacités disponibles à
+Turbine à combustion : au gaz ou au fioul (ici au gaz). Hydraulique : centrales au
+fil de l'eau (sur un cours d'eau, sans réservoir), centrales de lacs (barrages, l'eau
+se stocke) et stations de transfert d'énergie par pompage (STEP : deux bassins, l'eau
+remonte au bassin haut quand l'électricité est bon marché et redescend quand elle est
+chère). Capacités disponibles à
 l'heure considérée, pas capacités installées : les renouvelables dépendent du vent et
 du soleil, les autres filières des arrêts pour maintenance ou panne.
 
@@ -248,11 +328,12 @@ Prix du gaz au PEG (point d'échange de gaz, la place de marché française), pr
 #| output: asis
 prix_gaz = dispatch.load_gas_prices()
 prix_annuels = dispatch.load_annual_prices()
+prix_co2 = dispatch.load_co2_prices()
 print(echarts.chart(
-    echarts.fuel_prices_option(prix_gaz, prix_annuels),
+    echarts.fuel_prices_option(prix_gaz, prix_co2),
     height=320,
-    source="Banque mondiale, Pink Sheet ; BCE, taux de change (gaz) ; CRE, rapports de surveillance (CO₂)",
-    date=f"{prix_gaz.index[-1].year}",
+    source="Banque mondiale, Pink Sheet ; BCE, taux de change (gaz) ; BCE, hypothèses des projections macroéconomiques (CO₂)",
+    date=f"{max(prix_gaz.index[-1], prix_co2.index[-1]).year}",
 ))
 ```
 
@@ -296,8 +377,12 @@ annuelles collent au contrat du mois suivant (M+1) plutôt qu'au *day-ahead* : e
 `{python} number(prix_annuels.loc[2022, "gaz_eur_mwh"] + prix_annuels.loc[2022, "ecart_ttf_peg"])` €/MWh
 pour le TTF *day-ahead* d'après la CRE (PEG plus écart TTF-PEG).
 
-Pas de série mensuelle du quota sous licence ouverte : moyennes annuelles et extrêmes
-publiés par la CRE (minimum de 2022 non publié).
+CO₂ : de 2012 à 2017, un large excédent de quotas (crise de 2008, crédits
+internationaux) maintient le prix sous 10 €/t. La réforme adoptée en 2018 (réserve de
+stabilité du marché renforcée, qui retire des quotas excédentaires à partir de 2019) et le relèvement de l'objectif climatique
+de l'Union en 2021 le font monter au niveau actuel. Série trimestrielle de la BCE
+(hypothèses techniques de ses projections), seule série longue du quota sous licence
+ouverte.
 :::
 
 ## Nucléaire et hydraulique : une valeur d'usage
@@ -385,6 +470,18 @@ $$
 Pour une demande donnée, appeler les centrales dans cet ordre minimise le coût de
 production : c'est la réponse au problème du planificateur. Ce dernier n'a pas besoin
 de connaître la demande pour établir le classement.
+
+Hydraulique : le fil de l'eau n'a pas de stock, son coût d'opportunité est nul. Les
+lacs ont une valeur d'usage, qui dépend de l'état du réservoir et des prix attendus.
+Une partie de l'eau a une valeur d'usage moyenne, placée juste avant les CCG : elle
+sert à éviter leur appel. L'eau la plus précieuse, gardée pour les pointes, a une
+valeur d'usage haute, juste avant les TAC. Le producteur ne turbine cette eau que si
+le prix dépasse ce qu'elle rapporterait plus tard (slide précédente). Les STEP
+(stations de transfert d'énergie par pompage) turbinent de l'eau remontée en pompant :
+produire 1 MWh coûte au moins le prix payé pour pomper, divisé par le rendement
+(environ 75 %), et l'eau peut servir à une heure plus chère. Leur valeur d'usage se
+place entre les CCG et l'eau des lacs gardée pour les pointes. Valeurs choisies pour
+l'exemple, non calculées.
 
 Version formelle : problème linéaire, $q_i$ la production de la filière $i$, $D$ la
 demande. La solution remplit les filières par coût croissant jusqu'à atteindre la
@@ -474,6 +571,59 @@ Coût d'une défaillance : $\VOLL \times \END$, avec END l'énergie non distribu
 (MWh).
 :::
 
+## La VOLL en France
+
+:::: {.columns}
+::: {.column width="55%"}
+```{python}
+#| output: asis
+from pyelec import investment
+
+voll_secteurs = dispatch.load_voll_by_sector()
+variantes = dispatch.load_voll_variants()
+voll = investment.load_voll()
+print(echarts.chart(
+    echarts.voll_option(voll_secteurs, voll),
+    height=400,
+    source="RTE, proposition de mise à jour du critère de sécurité (figure 3)",
+    date="2022",
+))
+```
+:::
+::: {.column width="45%"}
+**`{python} number(voll)` €/MWh** : valeur retenue en France, environ
+`{python} number(round(voll / couts_gaz.loc["ccg", "total"], -2))` fois le coût variable d'un CCG.
+
+- Sondage de RTE : coût d'une coupure de 2 h, en hiver, à la pointe.
+- Moyenne des secteurs, pondérée par leur consommation.
+- Elle fixe le critère de sécurité d'approvisionnement (module long terme).
+:::
+::::
+
+::: {.notes}
+Méthode de l'ACER (Agence de coopération des régulateurs de l'énergie), appliquée par
+RTE : sondage auprès des consommateurs raccordés au réseau de distribution, les seuls
+concernés par le délestage. Le coût direct déclaré d'une coupure de 1 h et de 6 h
+est interpolé pour une coupure de 2 h, durée du délestage tournant.
+
+Écarts entre secteurs : l'industrie, qui peut reporter une partie de sa production,
+a la VOLL la plus faible. Résidentiel et tertiaire représentent environ 80 % de la
+consommation sur le réseau de distribution : leurs VOLL pèsent le plus dans la moyenne.
+
+La méthode pèse lourd : le consentement à payer pour éviter la coupure donnerait
+`{python} number(variantes["consentement_payer"])` k€/MWh, le consentement à accepter
+une indemnisation `{python} number(variantes["consentement_accepter"])` k€/MWh. Avec
+prévenance la veille, la VOLL tombe à `{python} number(variantes["avec_prevenance"])` k€/MWh,
+sans prévenance elle monte à `{python} number(variantes["sans_prevenance"])` k€/MWh : la
+valeur retenue suppose une prévenance une fois sur deux. L'estimation précédente (2011)
+était d'environ `{python} number(variantes["estimation_2011"])` k€/MWh. Incertitude
+statistique de l'ordre de 20 % de part et d'autre.
+
+Reprise par la CRE (délibération n° 2022-152) pour fixer le critère de sécurité
+d'approvisionnement : `{python} number(investment.load_reliability()["critere_delestage"])` heures de
+délestage par an en espérance.
+:::
+
 ## Offre, demande et prix
 
 :::: {.columns}
@@ -561,7 +711,8 @@ variable. Les filières moins chères gagnent l'écart entre le prix et leur co�
 variable, sur chaque MWh.
 
 Ordre de grandeur dans l'exemple : `{python} number(rente / 1000, 1)` millions
-d'euros de rente sur l'heure, pour les renouvelables et le nucléaire.
+d'euros de rente sur l'heure, pour les filières moins chères que la marginale
+(renouvelables, fil de l'eau, nucléaire, lacs à valeur d'usage moyenne).
 
 C'est cette rente qui doit couvrir les coûts fixes : question du long terme. Le
 surplus des consommateurs est très grand, car la VOLL valorise les usages non
@@ -954,6 +1105,36 @@ Sans congestion, un seul prix pour les zones couplées. Capacités d'échange
 simplifiées ici : dans le centre-ouest de l'Europe, elles sont calculées à partir des
 flux physiques sur le réseau (méthode *flow-based*). Détails au module architecture
 des marchés.
+:::
+
+## Une séquence de marchés
+
+::: {.figure-large}
+```{python}
+fig, ax = plt.subplots(figsize=(10, 2.2))
+horizons.market_timeline(ax)
+plt.show()
+```
+:::
+
+::: {.sous-schema}
+Le spot J-1 n'est qu'une étape. Avant, les **marchés à terme** fixent des prix des
+mois ou des années à l'avance. Après, le **marché infrajournalier** corrige les
+erreurs de prévision, puis l'**ajustement** équilibre en temps réel.
+:::
+
+::: {.notes}
+Chaque marché part des positions prises au précédent : un producteur qui a vendu à
+terme livre ce volume, et achète ou vend au spot la différence avec ce que son parc
+produit au mieux. Le prix spot reste la référence : les contrats à terme
+s'échangent autour du prix spot attendu.
+
+Marchés à terme : se couvrir contre le risque de prix, des années à la veille.
+Marché spot : enchère close la veille à midi, pour toute l'Europe couplée.
+Infrajournalier : de la veille au jour même, pour corriger les écarts de prévision
+(vent, soleil, pannes). Ajustement : en temps réel, piloté par le gestionnaire du
+réseau de transport (RTE), qui active les offres des producteurs et des consommateurs
+flexibles. Ces marchés reviennent dans le module sur l'architecture des marchés.
 :::
 
 ## À retenir {partie="Synthèse"}

@@ -36,6 +36,7 @@
     "gw-0": (v) => (v == null ? "" : fr(v, 0) + NBSP + "GW"),
     "eur-mwh": (v) => (v == null ? "" : fr(v, 0) + NBSP + "€/MWh"),
     "eur-t": (v) => (v == null ? "" : fr(v, 0) + NBSP + "€/t"),
+    "keur-mwh": (v) => (v == null ? "" : fr(v, 0) + NBSP + "k€/MWh"),
     "keur-mw-1": (v) => (v == null ? "" : fr(v, 1) + NBSP + "k€/MW/an"),
     // étiquettes d'axe des infobulles (axisPointer) : taux d'actualisation, heures
     taux: (p) => fr(p.value, 1) + NBSP + "%",
@@ -43,6 +44,8 @@
     heures: (p) => fr(p.value, 0) + NBSP + "h",
     "keur-mw": (v) => (v == null ? "" : fr(v, 0) + NBSP + "k€/MW/an"),
     pourcent: (v) => (v == null ? "" : fr(v, 0) + NBSP + "%"),
+    // échéance d'une prévision, en jours avant la livraison (« J-3 »)
+    echeance: (v) => "J-" + v,
     // graduation numérique (espace fine des milliers)
     milliers: (v) => fr(v, 0),
     // graduation d'axe temporel : initiale du mois (« J », « F »…)

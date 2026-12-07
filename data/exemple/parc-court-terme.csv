@@ -1,5 +1,9 @@
 filiere,capacite,valeur_usage
-renouvelable,20,0
+renouvelable,15,0
+fil-eau,5,0
 nucleaire,45,30
+lacs-moyen,4,70
 ccg,10,
+step,3,115
+lacs-haut,3,130
 tac,5,

@@ -9,6 +9,10 @@ saturées). Toute modification se fait ici et nulle part ailleurs.
 COLORS: dict[str, str] = {
     "nucleaire": "#f0b429",
     "hydraulique": "#3b7fc4",
+    "fil-eau": "#7fb0e0",
+    "lacs-moyen": "#3b7fc4",
+    "lacs-haut": "#24578f",
+    "step": "#5b5fc7",
     "gaz": "#d9534f",
     "ccg": "#d9534f",
     "tac": "#9b2c2c",
@@ -30,6 +34,10 @@ COLORS: dict[str, str] = {
 LABELS: dict[str, str] = {
     "nucleaire": "Nucléaire",
     "hydraulique": "Hydraulique",
+    "fil-eau": "Fil de l'eau",
+    "lacs-moyen": "Lacs : valeur d'usage moyenne",
+    "lacs-haut": "Lacs : valeur d'usage haute",
+    "step": "STEP",
     "gaz": "Gaz",
     "ccg": "CCG",
     "tac": "TAC",
@@ -45,6 +53,20 @@ LABELS: dict[str, str] = {
     "END": "Énergie non distribuée",
     "delestage": "Délestage",
 }
+
+
+# Familles de filières : paliers regroupés sous un même titre (vignettes du planificateur).
+FAMILIES: dict[str, str] = {
+    "fil-eau": "hydraulique",
+    "lacs-moyen": "hydraulique",
+    "lacs-haut": "hydraulique",
+    "step": "hydraulique",
+}
+
+
+def family(tech: str) -> str | None:
+    """Famille d'une filière (`None` si elle n'en a pas)."""
+    return FAMILIES.get(tech)
 
 
 def label(tech: str) -> str:
@@ -69,6 +91,7 @@ SECTOR_COLORS: dict[str, str] = {
     "tertiaire": "#2aa39a",
     "industrie": "#e0883a",
     "agriculture": "#7cb342",
+    "infrastructure": "#8e6cc0",
     "non-affecte": "#a7b0be",
 }
 SECTOR_LABELS: dict[str, str] = {
@@ -76,5 +99,6 @@ SECTOR_LABELS: dict[str, str] = {
     "tertiaire": "Tertiaire",
     "industrie": "Industrie",
     "agriculture": "Agriculture",
+    "infrastructure": "Infrastructure",
     "non-affecte": "Non affecté",
 }
