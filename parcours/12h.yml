@@ -22,10 +22,10 @@ seances:
     duree: 90
     modules:
       - long-terme
-  - titre: Architecture des marchés
+  - titre: La séquence des marchés de court terme
     duree: 90
     modules:
-      - architecture-marches
+      - sequence-court-terme
   - titre: Capacité et sécurité d'approvisionnement
     duree: 90
     modules:

@@ -1,4 +1,4 @@
-# Architecture des marchés {#sec-architecture-marches}
+# Market design {#sec-market-design}
 
 {{< include /commun/_macros.qmd >}}
 

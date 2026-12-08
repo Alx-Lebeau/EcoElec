@@ -1,0 +1,25 @@
+# Mention SES de CentraleSupélec, campus de Rennes, 2026 : le socle jusqu'au court
+# terme, une séance d'approfondissement sur la séquence des marchés de court terme,
+# puis le long terme, le market design et la prospective.
+titre: Marchés de l'électricité
+options: [approfondissement, formel]
+seances:
+  - titre: Du système électrique au prix de court terme
+    duree: 90
+    modules:
+      - systeme
+      - cadre: {sans: approfondissement}
+      - court-terme
+  - titre: La séquence des marchés de court terme
+    duree: 90
+    modules:
+      - sequence-court-terme
+  - titre: Équilibre de long terme
+    duree: 90
+    modules:
+      - long-terme
+  - titre: Market design et prospective
+    duree: 90
+    modules:
+      - market-design
+      - prospective

@@ -1,0 +1,7 @@
+# La séquence des marchés de court terme {#sec-sequence-court-terme}
+
+{{< include /commun/_macros.qmd >}}
+
+::: {.callout-note}
+Chapitre à rédiger.
+:::

@@ -823,7 +823,7 @@ servis, les ordres de vente de prix minimal inférieur sont retenus. À égalit�
 ordre peut n'être servi qu'en partie (V2 ici).
 
 La bourse n'est qu'une partie des échanges : contrats de gré à gré, marchés à terme,
-infrajournalier, ajustement (module architecture des marchés).
+infrajournalier, ajustement (module sur la séquence des marchés de court terme).
 :::
 
 ## Un producteur : que mettre dans le carnet ?
@@ -1103,8 +1103,8 @@ C'est la version réelle des non-convexités vues avec les paliers.
 
 Sans congestion, un seul prix pour les zones couplées. Capacités d'échange
 simplifiées ici : dans le centre-ouest de l'Europe, elles sont calculées à partir des
-flux physiques sur le réseau (méthode *flow-based*). Détails au module architecture
-des marchés.
+flux physiques sur le réseau (méthode *flow-based*). Détails au module sur la séquence
+des marchés de court terme.
 :::
 
 ## Une séquence de marchés
@@ -1134,7 +1134,7 @@ Marché spot : enchère close la veille à midi, pour toute l'Europe couplée.
 Infrajournalier : de la veille au jour même, pour corriger les écarts de prévision
 (vent, soleil, pannes). Ajustement : en temps réel, piloté par le gestionnaire du
 réseau de transport (RTE), qui active les offres des producteurs et des consommateurs
-flexibles. Ces marchés reviennent dans le module sur l'architecture des marchés.
+flexibles. Ces marchés reviennent dans le module sur la séquence des marchés de court terme.
 :::
 
 ## À retenir {partie="Synthèse"}

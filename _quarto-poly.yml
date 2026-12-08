@@ -35,12 +35,13 @@ book:
     - modules/court-terme/poly.qmd
     - modules/long-terme/poly.qmd
     - modules/cas-enr-investissement/poly.qmd
-    - modules/architecture-marches/poly.qmd
+    - modules/sequence-court-terme/poly.qmd
     - modules/capacite/poly.qmd
     - modules/reseaux/poly.qmd
     - modules/nucleaire/poly.qmd
     - modules/enr-flexibilites/poly.qmd
-    - modules/market-design-ue/poly.qmd
+    - modules/market-design/poly.qmd
+    - modules/prospective/poly.qmd
     - modules/crise-2022/poly.qmd
     - references.qmd
 

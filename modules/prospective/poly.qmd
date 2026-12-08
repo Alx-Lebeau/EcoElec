@@ -1,4 +1,4 @@
-# Market design européen {#sec-market-design-ue}
+# Prospective du système électrique {#sec-prospective}
 
 {{< include /commun/_macros.qmd >}}
 

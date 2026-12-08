@@ -461,7 +461,7 @@ commerciale : elle n'apparaît pas sur le schéma physique.
 Repères (directives européennes, transposées en France) : directive de 1996,
 loi du 10 février 2000 (création de la CRE et de RTE), ouverture totale de la
 fourniture au 1^er^ juillet 2007. Les détails de l'organisation des marchés
-sont traités dans le module sur le market design européen.
+sont traités dans le module sur le market design.
 :::
 
 ## Flux physiques, flux contractuels
