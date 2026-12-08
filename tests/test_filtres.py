@@ -184,3 +184,33 @@ def test_parties_propagees_et_comptees():
     assert "--partie: 2; --parties: 2" in blocks[3]
     assert "data-partie" not in blocks[4]  # nouveau module : pas de partie
     assert '( "partie"' not in out  # l'attribut d'origine est retiré
+
+
+SECTIONS = """\
+::: {.ecoelec-module module="a"}
+:::
+
+## Optimum {.intercalaire}
+
+## Un {partie="Coûts"}
+
+## Deux {partie="Prix"}
+
+## Marché {.intercalaire}
+
+## Trois {partie="Bourse"}
+
+## Bilan {partie="Synthèse" .hors-section}
+"""
+
+
+def test_sections_intercalaires():
+    out = render("parties.lua", SECTIONS, to="native")
+    blocks = out.split("Header")
+    assert '"data-section" , "Section 1"' in blocks[1]
+    assert "sommaire-section" in blocks[1] and '"Co\\251ts"' in blocks[1]
+    assert '"Prix"' in blocks[1] and '"Bourse"' not in blocks[1]  # parties de la section seulement
+    assert '"data-partie" , "Optimum \\183 Co\\251ts"' in blocks[2]
+    assert '"data-section" , "Section 2"' in blocks[4]
+    assert "--partie: 3; --parties: 4" in blocks[5]
+    assert '"data-partie" , "Synth\\232se"' in blocks[6]  # hors section : partie seule

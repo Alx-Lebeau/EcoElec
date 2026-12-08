@@ -6,6 +6,8 @@
 - **Planificateur bienveillant** : référence théorique qui maximise le surplus social.
   Un marché concurrentiel retrouve en théorie le même optimum.
 
+## L'optimum de court terme {.intercalaire}
+
 ## Le court terme : exploiter un système donné {partie="Le problème"}
 
 ```{python}
@@ -770,7 +772,9 @@ fixe entre le coût de la TAC et la VOLL, au niveau où les consommateurs flexib
 renoncent.
 :::
 
-## La bourse de l'électricité {partie="Le marché"}
+## Du planificateur au marché {.intercalaire}
+
+## La bourse de l'électricité {partie="La bourse"}
 
 ```{python}
 actifs, clients = bourse.load_portfolio()
@@ -826,7 +830,7 @@ La bourse n'est qu'une partie des échanges : contrats de gré à gré, marchés
 infrajournalier, ajustement (module sur la séquence des marchés de court terme).
 :::
 
-## Un producteur : que mettre dans le carnet ?
+## Un producteur : que mettre dans le carnet ? {partie="Les offres"}
 
 :::: {.columns}
 ::: {.column width="52%"}
@@ -1064,7 +1068,7 @@ Ce que ce résultat ne dit pas : la rente inframarginale couvre-t-elle les coût
 fixes ? C'est la question du long terme.
 :::
 
-## Euphemia : une enchère pour toute l'Europe
+## Euphemia : une enchère pour toute l'Europe {partie="Couplage et séquence"}
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -1137,7 +1141,29 @@ réseau de transport (RTE), qui active les offres des producteurs et des consomm
 flexibles. Ces marchés reviennent dans le module sur la séquence des marchés de court terme.
 :::
 
-## À retenir {partie="Synthèse"}
+## Effets des stockages et des interconnexions {.intercalaire}
+
+## Le stockage : déplacer l'énergie dans le temps {partie="Stockage"}
+
+::: {.attention}
+À rédiger.
+:::
+
+- Une batterie achète aux heures de prix bas et revend aux heures de prix hauts.
+- Formation des prix avec stockage : écarts de prix réduits entre les heures.
+- Rente du stockage : l'écart de prix entre la charge et la décharge.
+
+## Interconnexions : la convergence des prix {partie="Interconnexions"}
+
+::: {.attention}
+À rédiger.
+:::
+
+- Interconnexion non saturée : les prix des deux zones convergent.
+- Interconnexion saturée : les prix se séparent.
+- Rente de congestion : écart de prix multiplié par la capacité d'échange.
+
+## À retenir {partie="Synthèse" .hors-section}
 
 ::: {.a-retenir}
 1. **Court terme** : exploiter un parc de production, des stockages et un réseau

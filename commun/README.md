@@ -12,7 +12,7 @@
 | `site-sombre.scss` | Mode sombre du poly. |
 | `logo.svg` | Logo de l'en-tête et icône d'onglet de tous les rendus HTML (petit carré bleu de la charte). |
 | `slides.scss` | Thème des slides, dont les bandeaux de la vue auteur. |
-| `filtres/parties.lua` | Parties d'un module (`## Titre {partie="…"}`) : étiquette au-dessus du titre, barre de progression par partie. |
+| `filtres/parties.lua` | Sections (`## Titre {.intercalaire}`) et parties (`## Titre {partie="…"}`) d'un module : intercalaires avec sommaire, étiquette au-dessus du titre, barre de progression par partie. |
 | `filtres/marques.lua` | Marques `.approfondissement`, `.formel`, `.rappel` des slides. |
 | `filtres/formalisation.lua` | Encadrés « Formalisation » du poly. |
 | `filtres/typographie.lua` | Espaces insécables de la typographie française. |
@@ -64,6 +64,12 @@ de l'auteur. Pied de page avec le titre du deck (champ `footer` posé par `ecoel
 Parties : `## Titre {partie="Système physique"}` ouvre une partie, qui vaut pour
 les slides suivantes du module ; chaque slide affiche alors l'étiquette de la
 partie et une barre découpée en autant de segments que le module a de parties.
+
+Sections : `## Titre {.intercalaire}` est une slide intercalaire qui ouvre une
+section, numérotée (« Section 1 ») et suivie de la liste de ses parties, écrite par
+le filtre. Les parties qui suivent appartiennent à la section, et leur étiquette
+devient « Section · Partie ». Une slide de classe `.hors-section` (« À retenir »)
+ferme la section en cours.
 
 Règles automatiques : contenu centré verticalement sous le titre (sauf schéma
 `schema-focus`), filet entre colonnes, images en colonnes non déformées.

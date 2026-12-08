@@ -193,6 +193,36 @@ $presentation-h2-font-size: 1.3em;
   margin-top: auto;
 }
 
+// Intercalaire de section (filtre parties.lua) : numéro de section en repère, titre
+// souligné d'un filet, liste des parties de la section. Le bloc est centré : ces
+// règles suivent celles du centrage vertical, qu'elles remplacent.
+.reveal .slides section.slide.level2.intercalaire {
+  justify-content: center;
+  text-align: left;
+}
+.reveal .slides section.slide.level2.intercalaire::before {
+  content: attr(data-section);
+  display: block;
+  @include petites-capitales;
+  font-size: 0.6em;
+  color: $bleu;
+  margin-bottom: 0.4em;
+}
+.reveal .slides section.slide.level2.intercalaire > h2 {
+  font-size: 1.6em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid $encre;
+  margin-bottom: 0.6em;
+}
+.reveal .slides section.slide.level2.intercalaire > h2 + *,
+.reveal .slides section.slide.level2.intercalaire::after {
+  margin-top: 0;
+}
+.reveal .slides .sommaire-section {
+  color: $gris-texte;
+  font-size: 0.85em;
+}
+
 // Filet discret entre les colonnes.
 .reveal .slides .columns > .column {
   box-sizing: border-box;
