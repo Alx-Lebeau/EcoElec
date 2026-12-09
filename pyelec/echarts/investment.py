@@ -24,6 +24,7 @@ from pyelec.echarts.core import (
     marks,
     segment,
     segments,
+    stage,
     texts,
     tooltip,
 )
@@ -309,69 +310,66 @@ def annuity_option(options: pd.DataFrame, filiere: str) -> dict:
 # Screening curves
 
 
-def _screening_series(
+def _screening_phases(
     options: pd.DataFrame, lower: bool, breakeven: bool, grid: int, ymax: float
-) -> list[dict]:
-    """Droites de coût total (k€/MW/an), enveloppe inférieure et durées d'équilibre."""
+) -> list:
+    """Droites de coût total (k€/MW/an), enveloppe inférieure et durées d'équilibre.
+
+    Phases pour `core.stage` : « droites » (une filière après l'autre), « enveloppe »
+    (de la pointe à la base), « equilibres » (durées où l'on change de filière).
+    """
     costs = total_cost(options, HOURS_GRID) / 1000
     segs = envelope(options)
-    series, notes, lines, points = [], [], [], []
+    droites, contour, equilibres = [], [], []
     for f in options.index:
         c = color(f)
         data = [[float(x), round(float(v), 1)] for x, v in costs[f].items()]
         if lower:
-            series.append(
-                line(
-                    data,
-                    c,
-                    1.6,
-                    name=label(f),
-                    grid=grid,
-                    dash=[6, 4],
-                    opacity=0.5,
-                    tooltip="fn:keur-mw",
-                )
+            curve = line(
+                data,
+                c,
+                1.6,
+                name=label(f),
+                grid=grid,
+                dash=[6, 4],
+                opacity=0.5,
+                tooltip="fn:keur-mw",
             )
         else:
-            series.append(line(data, c, 3, name=label(f), grid=grid, tooltip="fn:keur-mw"))
+            curve = line(data, c, 3, name=label(f), grid=grid, tooltip="fn:keur-mw")
         r = options.loc[f]
         end = costs[f].iloc[-1]
         if end <= ymax * 0.95:
-            notes.append(
-                {"x": HOURS, "y": end, "text": label(f), "pos": "right", "color": _dark(f)}
-            )
+            note = {"x": HOURS, "y": end, "text": label(f), "pos": "right", "color": _dark(f)}
         else:  # étiquette là où la droite sort du cadre
             y = ymax * 0.95
             x = (y * 1000 - r.cout_fixe) / r.cout_variable + 150
-            notes.append(
-                {
-                    "x": x,
-                    "y": y,
-                    "text": label(f),
-                    "pos": "right",
-                    "valign": "top",
-                    "color": _dark(f),
-                }
-            )
+            note = {
+                "x": x,
+                "y": y,
+                "text": label(f),
+                "pos": "right",
+                "valign": "top",
+                "color": _dark(f),
+            }
+        droites.append([curve, texts([note], grid=grid)])
     if lower:
         x = np.unique(np.concatenate([[0, HOURS], [s.start for s in segs]]))
         y = total_cost(options, x).min(axis=1).to_numpy() / 1000
-        series.insert(
+        area = line(
+            [[float(a), round(float(b), 1)] for a, b in zip(x, y, strict=True)],
+            ENVELOPE,
             0,
-            line(
-                [[float(a), round(float(b), 1)] for a, b in zip(x, y, strict=True)],
-                ENVELOPE,
-                0,
-                grid=grid,
-                area_to=0,
-                area_color=ENVELOPE,
-                z=0,
-            ),
+            grid=grid,
+            area_to=0,
+            area_color=ENVELOPE,
+            z=0,
         )
+        contour.append([area])
         for s in segs:
             r = options.loc[s.filiere]
             xs = [s.start, s.end]
-            series.append(
+            group = [
                 line(
                     [[x_, round((r.cout_fixe + r.cout_variable * x_) / 1000, 1)] for x_ in xs],
                     color(s.filiere),
@@ -380,18 +378,25 @@ def _screening_series(
                     z=4,
                     lineStyle={"cap": "round"},
                 )
-            )
+            ]
             if s.end - s.start > 1200:
-                notes.append(
-                    {
-                        "x": (s.start + s.end) / 2,
-                        "y": ymax * 0.04,
-                        "text": label(s.filiere),
-                        "pos": "top",
-                        "color": _dark(s.filiere, -0.35),
-                    }
+                group.append(
+                    texts(
+                        [
+                            {
+                                "x": (s.start + s.end) / 2,
+                                "y": ymax * 0.04,
+                                "text": label(s.filiere),
+                                "pos": "top",
+                                "color": _dark(s.filiere, -0.35),
+                            }
+                        ],
+                        grid=grid,
+                    )
                 )
+            contour.append(group)
     if breakeven:
+        lines, points, notes = [], [], []
         for s in segs[1:]:
             r = options.loc[s.filiere]
             y = (r.cout_fixe + r.cout_variable * s.start) / 1000
@@ -399,9 +404,14 @@ def _screening_series(
             points.append([s.start, y])
             if s.start >= 150:
                 notes.append({"x": s.start, "y": ymax, "text": f"{fr(s.start)} h", "pos": "top"})
-        series.append(marks(points, TEXT, 11, hollow=True, grid=grid))
-    series += [segments(lines, grid=grid), texts(notes, grid=grid)]
-    return series
+        equilibres.append(
+            [
+                marks(points, TEXT, 11, hollow=True, grid=grid),
+                segments(lines, grid=grid),
+                texts(notes, grid=grid),
+            ]
+        )
+    return [("droites", droites, 350), ("enveloppe", contour, 450), ("equilibres", equilibres, 0)]
 
 
 def _screening_ymax(options: pd.DataFrame) -> float:
@@ -410,12 +420,18 @@ def _screening_ymax(options: pd.DataFrame) -> float:
 
 
 def screening_curves_option(
-    options: pd.DataFrame, lower: bool = False, breakeven: bool = False, zoom: bool = False
+    options: pd.DataFrame,
+    lower: bool = False,
+    breakeven: bool = False,
+    zoom: bool = False,
+    play=True,
 ) -> dict:
     """Coût total annuel d'un MW selon sa durée de fonctionnement (k€/MW/an).
 
     Comme `investment.screening_curves`. `zoom` ajoute en dessous les premières heures
-    (`investment.shedding_zoom`), où la droite du délestage devient lisible.
+    (`investment.shedding_zoom`), où la droite du délestage devient lisible. `play` :
+    phases animées (`core.stage`) parmi « droites », « enveloppe », « equilibres »,
+    « zoom ».
     """
     ymax = _screening_ymax(options)
     y_axis = {
@@ -430,7 +446,7 @@ def screening_curves_option(
             xAxis=hours_axis(name="Heures de fonctionnement par an", name_gap=34),
             yAxis=axis(max=round(ymax), **y_axis),
             tooltip=tooltip("axis"),
-            series=_screening_series(options, lower, breakeven, 0, ymax),
+            series=stage(_screening_phases(options, lower, breakeven, 0, ymax), play),
         )
     segs = envelope(options)
     cut = next(s.end for s in segs if s.filiere == "delestage")
@@ -439,8 +455,8 @@ def screening_curves_option(
     zmax = (nxt.cout_fixe + nxt.cout_variable * hmax) / 1000 * 2.2
     h = np.linspace(0, hmax, 31)
     costs = total_cost(options, h) / 1000
-    series = _screening_series(options, lower, breakeven, 0, ymax)
-    notes = []
+    phases = _screening_phases(options, lower, breakeven, 0, ymax)
+    series, notes = [], []
     for f in options.index:
         data = [[round(float(x), 3), round(float(v), 2)] for x, v in costs[f].items()]
         series.append(line(data, color(f), 3, name=label(f), grid=1))
@@ -483,6 +499,7 @@ def screening_curves_option(
         marks([[cut, y]], TEXT, 11, hollow=True, grid=1),
         texts(notes, grid=1),
     ]
+    series = stage([*phases, ("zoom", [series], 0)], play)
     return _base(
         title=_title("Zoom sur les premières heures", 70, "71%", 19),
         grid=[
@@ -605,20 +622,23 @@ def load_duration_option(ldc: np.ndarray, marks_: tuple[float, ...] = ()) -> dic
     )
 
 
-def screening_method_option(options: pd.DataFrame, ldc: np.ndarray) -> dict:
+def screening_method_option(options: pd.DataFrame, ldc: np.ndarray, play=True) -> dict:
     """*Screening curves* au-dessus de la monotone : durées d'équilibre → capacités.
 
     Comme `investment.screening_method`. Infobulle : capacité de chaque tranche.
+    Les tranches se projettent l'une après l'autre, de la base à la pointe. `play` :
+    phases animées (`core.stage`), celles des *screening curves*, « monotone » et
+    « tranches ».
     """
     fleet = optimal_fleet(options, ldc)
     ymax = _screening_ymax(options)
-    series = _screening_series(options, lower=True, breakeven=True, grid=0, ymax=ymax)
+    phases = _screening_phases(options, lower=True, breakeven=True, grid=0, ymax=ymax)
     gap, label_y = ldc[0] * 0.24, np.inf  # étiquettes sur deux lignes
-    notes, lines, points = [], [], []
+    tranches = []
     for f, r in fleet.iterrows():
         c = color(f)
         band = np.clip(ldc, r.bas, r.haut)
-        series.append(
+        group = [
             line(
                 _curve(band),
                 _shade(c, 0.35),
@@ -628,30 +648,30 @@ def screening_method_option(options: pd.DataFrame, ldc: np.ndarray) -> dict:
                 area_color=_shade(c, 0.35),
                 z=1,
             )
-        )
+        ]
         small = r.capacite < 0.05 * ldc[0]
         text = f"{label(f)}\n{fr(r.capacite, 1 if small else 0)} GW"
         label_y = min((r.bas + r.haut) / 2, label_y - gap)
-        notes.append({"x": HOURS, "y": label_y, "text": text, "pos": "right", "color": _dark(f)})
+        group.append(
+            texts(
+                [{"x": HOURS, "y": label_y, "text": text, "pos": "right", "color": _dark(f)}],
+                grid=1,
+            )
+        )
         if r.debut > 0:
+            lines = []
             if r.debut >= 150:
                 lines.append(
                     segment(r.debut, 0, r.debut, float(ldc[0]) * 1.08, TEXT, 1.3, "dotted")
                 )
+                group.append(
+                    segments([segment(r.debut, 0, r.debut, ymax, TEXT, 1.3, "dotted")], grid=0, z=3)
+                )
             lines.append(segment(r.debut, r.haut, HOURS, r.haut, TEXT, 1.3, "dotted"))
-            points.append([r.debut, r.haut])
-    series += [
-        line(_curve(ldc), DEMAND, 2.5, name="Consommation", grid=1, z=5, tooltip="fn:gw-1"),
-        segments(lines, grid=1),
-        marks(points, TEXT, 9, grid=1),
-        texts(notes, grid=1),
-    ]
-    tops = [
-        segment(r.debut, 0, r.debut, ymax, TEXT, 1.3, "dotted")
-        for _, r in fleet.iterrows()
-        if r.debut >= 150
-    ]
-    series.append(segments(tops, grid=0, z=3))
+            group += [segments(lines, grid=1), marks([[r.debut, r.haut]], TEXT, 9, grid=1)]
+        tranches.append(group)
+    monotone = line(_curve(ldc), DEMAND, 2.5, name="Consommation", grid=1, z=5, tooltip="fn:gw-1")
+    series = stage([*phases, ("monotone", [[monotone]], 0), ("tranches", tranches, 800)], play)
     return _base(
         grid=[
             {"left": 66, "right": 112, "top": 30, "height": "38%"},
@@ -741,37 +761,50 @@ def rent_option(
     rents: pd.DataFrame,
     filiere: str,
     cap: float = 200.0,
+    play=True,
 ) -> dict:
     """Rente d'un MW de `filiere` : aire entre la monotone des prix et son coût variable,
     puis la même rente en barre, découpée par filière marginale, face au coût fixe.
 
-    Comme `investment.rent_of`. Mêmes couleurs dans les deux panneaux.
+    Comme `investment.rent_of`. Mêmes couleurs dans les deux panneaux. Le graphique se
+    construit dans l'ordre du calcul : le coût variable, la rente heure par heure (de la
+    pointe à la base), la rente totale, puis le coût fixe qu'elle couvre. `play` : phases
+    animées (`core.stage`) parmi « prix », « cout », « rente », « barres ».
     """
     cv = float(options.loc[filiere, "cout_variable"])
-    items, series, notes, arrows = [], [], [], []
+    price_boxes, price_lines, rente = [], [], []
     for f, x0, x1, p, y in _sorted_steps(prices, cap):
-        items.append(box(x0, x1, 0, y, ENVELOPE))
-        series.append(line([[x0, y], [x1, y]], color(f), 3, z=4))
+        price_boxes.append(box(x0, x1, 0, y, ENVELOPE))
+        price_lines.append(line([[x0, y], [x1, y]], color(f), 3, z=4))
         if p > cv and f != "delestage":
             k = rents.loc[filiere, f] / 1000
             tip = f"<b>{label(f)}</b> marginal<br>rente : {fr(k, 1)} k€/MW/an"
-            items.append(box(x0, x1, cv, y, color(f), 0.55, tip))
-            notes.append({"x": (x0 + x1) / 2, "y": (cv + y) / 2, "text": fr(k, 1), "color": "#fff"})
+            number = {"x": (x0 + x1) / 2, "y": (cv + y) / 2, "text": fr(k, 1), "color": "#fff"}
+            rente.append(
+                [
+                    boxes([box(x0, x1, cv, y, color(f), 0.55, tip)], z=2, enter="fondu"),
+                    texts([number]),
+                ]
+            )
     shed = [s for s in _sorted_steps(prices, cap) if s[0] == "delestage"]
     if shed and shed[0][3] > cv:
         _, x0, x1, p, _ = shed[0]
-        arrows.append(segment(1400, cap * 0.93, x1, cap * 0.99, TEXT, 1.3, arrow="fin"))
-        notes.append(
-            {
-                "x": 1400,
-                "y": cap * 0.93,
-                "pos": "right",
-                "color": color("delestage"),
-                "text": f"+ {fr(rents.loc[filiere, 'delestage'] / 1000, 1)} en {fr(x1 - x0)} h"
-                f" à la VOLL ({fr(p)}{EUR_MWH})",
-            }
+        note = {
+            "x": 1400,
+            "y": cap * 0.93,
+            "pos": "right",
+            "color": color("delestage"),
+            "text": f"+ {fr(rents.loc[filiere, 'delestage'] / 1000, 1)} en {fr(x1 - x0)} h"
+            f" à la VOLL ({fr(p)}{EUR_MWH})",
+        }
+        rente.append(
+            [
+                segments([segment(1400, cap * 0.93, x1, cap * 0.99, TEXT, 1.3, arrow="fin")]),
+                texts([note]),
+            ]
         )
-    arrows.append(segment(0, cv, HOURS, cv, color(filiere), 2, [6, 4]))
+    arrows = [segment(0, cv, HOURS, cv, color(filiere), 2, [6, 4])]
+    notes = []
     notes.append(
         {
             "x": HOURS * 0.98,
@@ -881,12 +914,20 @@ def rent_option(
             axis(grid=1, min=0, max=round(cf * 1.2), axisLine={"show": False}, splitNumber=3),
         ],
         tooltip=tooltip(),
-        series=[
-            boxes(items),
-            *series,
-            segments(arrows),
-            texts(notes),
-            *bars,
-            texts(totals, grid=1),
-        ],
+        series=stage(
+            [
+                ("prix", [[boxes(price_boxes), *price_lines]], 0),
+                ("cout", [[segments(arrows), texts(notes)]], 0),
+                ("rente", rente, 350),
+                (
+                    "barres",
+                    [
+                        [*bars[:-1], texts(totals[:1], grid=1)],
+                        [bars[-1], texts(totals[1:], grid=1)],
+                    ],
+                    900,
+                ),
+            ],
+            play,
+        ),
     )

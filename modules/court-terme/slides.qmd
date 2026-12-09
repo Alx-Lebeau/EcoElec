@@ -179,10 +179,8 @@ l'investissement, ou autre chose ?
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.fixed_and_variable_costs(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.fixed_and_variable_costs_option(), height=440))
 ```
 :::
 ::: {.column width="48%"}
@@ -532,10 +530,8 @@ l'optimum, et le parc optimal se construit par blocs (long terme).
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.marginal_utility(ax, voll=True)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.marginal_utility_option(voll=True), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -691,7 +687,7 @@ rente = sum(
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.equilibrium_option(parc, demande.loc["normale"], surplus=True),
+    echarts.equilibrium_option(parc, demande.loc["normale"], surplus=True, play=("surplus",)),
     height=440,
     source="parc et demande illustratifs",
     date=str(annee_prix),
@@ -729,7 +725,7 @@ flexibles : l'électricité vaut bien plus qu'elle ne coûte.
 #| output: asis
 rarete = dispatch.solve_equilibrium(parc, demande.loc["tendue"])
 print(echarts.chart(
-    echarts.equilibrium_option(parc, demande.loc["tendue"]),
+    echarts.equilibrium_option(parc, demande.loc["tendue"], play=("demande", "prix")),
     height=440,
     source="parc et demande illustratifs",
     date=str(annee_prix),
@@ -873,7 +869,7 @@ l'enchère, pas au prix de l'offre.
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.portfolio_option(actifs),
+    echarts.portfolio_option(actifs, play=()),
     height=420,
     source="portefeuille illustratif",
     date=str(annee_prix),
@@ -961,7 +957,7 @@ sur plusieurs quarts d'heure permet de les couvrir (Euphemia, plus loin).
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.portfolio_option(actifs, clients),
+    echarts.portfolio_option(actifs, clients, play=("demande",)),
     height=420,
     source="portefeuille illustratif",
     date=str(annee_prix),
@@ -993,7 +989,7 @@ produire ou acheter ? Et que faire de ce qui dépasse la demande de ses clients 
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.portfolio_option(actifs, clients, answer=True),
+    echarts.portfolio_option(actifs, clients, answer=True, play=("reponse",)),
     height=420,
     source="portefeuille illustratif",
     date=str(annee_prix),

@@ -4,8 +4,6 @@ Mêmes calculs et mêmes figures que `pyelec.dispatch` et `pyelec.bourse`
 (versions matplotlib du poly et des TP).
 """
 
-import itertools
-
 import pandas as pd
 
 from pyelec.bourse import BUY, SELL, clear
@@ -32,6 +30,7 @@ from pyelec.echarts.core import (
     TEXT_LIGHT,
     _base,
     _title,
+    animate,
     axis,
     box,
     boxes,
@@ -40,6 +39,7 @@ from pyelec.echarts.core import (
     marks,
     segment,
     segments,
+    stage,
     texts,
     tooltip,
 )
@@ -76,26 +76,34 @@ def _y_ticks(values, labels=None, colors=None, size: int = SIZE_AXIS) -> list[di
     ]
 
 
-def _steps(ordered: pd.DataFrame, start: str, end: str, value: str, name: str, unit: str):
-    """Paliers d'une courbe d'offre : aires, traits épais, verticales de raccord."""
-    items, series = [], []
-    for row in ordered.itertuples():
+def _steps(
+    ordered: pd.DataFrame, start: str, end: str, value: str, name: str, unit: str, labels=None
+) -> list[list[dict]]:
+    """Paliers d'une courbe d'offre, un groupe de séries par palier : aire qui monte,
+    trait épais, raccord vertical au palier précédent et nom (`labels`, un par palier).
+
+    `core.stage` fait entrer les groupes l'un après l'autre, dans l'ordre du merit order.
+    """
+    groups, previous = [], None
+    for i, row in enumerate(ordered.itertuples()):
         f = row.filiere
         x0, x1, y = getattr(row, start), getattr(row, end), getattr(row, value)
         tip = (
             f"<b>{getattr(row, name)}</b><br>{fr(x1 - x0, 1 if x1 - x0 < 20 else 0)}{NNBSP}{unit}"
             f" à {fr(y)}{EUR_MWH}"
         )
-        items.append(box(x0, x1, 0, y, color(f), 0.3, tip))
-        series.append(line([[x0, y], [x1, y]], color(f), 4, z=4))
-    rows = list(ordered.itertuples())
-    joins = [
-        segment(
-            getattr(a, end), getattr(a, value), getattr(a, end), getattr(b, value), TEXT_LIGHT, 1.2
-        )
-        for a, b in itertools.pairwise(rows)
-    ]
-    return [boxes(items), *series, segments(joins, z=3)]
+        group = [
+            boxes([box(x0, x1, 0, y, color(f), 0.3, tip)], enter="monte"),
+            line([[x0, y], [x1, y]], color(f), 4, z=4),
+        ]
+        if previous is not None:
+            y0 = getattr(previous, value)
+            group.append(segments([segment(x0, y0, x0, y, TEXT_LIGHT, 1.2)], z=3))
+        if labels:
+            group.append(texts([labels[i]]))
+        groups.append(group)
+        previous = row
+    return groups
 
 
 def _step_labels(ordered: pd.DataFrame, cap: float, left: float, short: bool = False) -> list[dict]:
@@ -132,10 +140,11 @@ def _step_labels(ordered: pd.DataFrame, cap: float, left: float, short: bool = F
 # Coût variable des centrales au gaz
 
 
-def gas_cost_option(costs: pd.DataFrame) -> dict:
+def gas_cost_option(costs: pd.DataFrame, play: bool = True) -> dict:
     """Coût variable des CCG et des TAC décomposé : gaz, CO₂, VOM (barres empilées).
 
     `costs` : `pyelec.dispatch.gas_plant_costs`. Comme `dispatch.gas_cost_breakdown`.
+    Les composantes s'ajoutent l'une après l'autre, dans l'ordre de la formule (`play`).
     """
     parts = [("gaz", "Gaz", color("gaz")), ("co2", "CO₂", CO2), ("vom", "VOM", VOM)]
     plants = list(reversed(costs.index))  # de bas en haut
@@ -175,14 +184,18 @@ def gas_cost_option(costs: pd.DataFrame) -> dict:
                 }
             )
         series.append(
-            {
-                "type": "bar",
-                "name": name,
-                "stack": "cout",
-                "barWidth": "52%",
-                "itemStyle": {"color": c, "borderColor": "#fff", "borderWidth": 1.5},
-                "data": data,
-            }
+            animate(
+                {
+                    "type": "bar",
+                    "name": name,
+                    "stack": "cout",
+                    "barWidth": "52%",
+                    "itemStyle": {"color": c, "borderColor": "#fff", "borderWidth": 1.5},
+                    "data": data,
+                },
+                len(series) * 700 if play else None,
+                700,
+            )
         )
     totals = [
         {
@@ -195,7 +208,7 @@ def gas_cost_option(costs: pd.DataFrame) -> dict:
         }
         for p in plants
     ]
-    series.append(texts(totals))
+    series.append(animate(texts(totals), len(series) * 700 if play else None))
     return _base(
         grid={"left": 70, "right": 20, "top": 34, "bottom": 6},
         xAxis=axis(max=round(float(costs["total"].max()) * 1.35), show=False),
@@ -305,16 +318,27 @@ def fuel_prices_option(gas: pd.Series, co2: pd.Series, start: str = "2019") -> d
 # Merit order et équilibre
 
 
-def supply_curve_option(fleet: pd.DataFrame) -> dict:
+def supply_curve_option(fleet: pd.DataFrame, play=True) -> dict:
     """Merit order : filières classées par coût variable croissant, en paliers.
 
     Comme `dispatch.supply_curve`. Infobulle : capacité et coût variable du palier.
+    Les paliers entrent un par un, par coût croissant, puis la capacité du parc.
+    `play` : phases animées (`core.stage`) parmi « paliers », « capacite ».
     """
     ordered = merit_order(fleet).assign(nom=lambda d: d["filiere"].map(label))
     cap = float(ordered["fin"].iloc[-1])
     top = float(ordered["cout_variable"].max()) * 1.3
     labels = _step_labels(ordered, cap, cap * 0.005)
     ticks = _x_ticks(spaced_ticks(ordered["fin"], 0.06 * cap)) + _y_ticks(ordered["cout_variable"])
+    capacity = {
+        "x": cap,
+        "y": top,
+        "text": "capacité\ndu parc",
+        "pos": "right",
+        "valign": "top",
+        "bold": False,
+        "size": SIZE_AXIS,
+    }
     return _base(
         grid={"left": 74, "right": 20, "top": 16, "bottom": 66},
         xAxis=axis(
@@ -335,34 +359,46 @@ def supply_curve_option(fleet: pd.DataFrame) -> dict:
         ),
         tooltip=tooltip(),
         series=[
-            *_steps(ordered, "debut", "fin", "cout_variable", "nom", "GW"),
-            segments([segment(cap, 0, cap, top, TEXT, 1.5, [4, 3])]),
-            texts(
-                labels
-                + ticks
-                + [
-                    {
-                        "x": cap,
-                        "y": top,
-                        "text": "capacité\ndu parc",
-                        "pos": "right",
-                        "valign": "top",
-                        "bold": False,
-                        "size": SIZE_AXIS,
-                    }
-                ]
+            *stage(
+                [
+                    (
+                        "paliers",
+                        _steps(ordered, "debut", "fin", "cout_variable", "nom", "GW", labels),
+                        450,
+                    ),
+                    (
+                        "capacite",
+                        [
+                            [
+                                segments([segment(cap, 0, cap, top, TEXT, 1.5, [4, 3])]),
+                                texts([capacity]),
+                            ]
+                        ],
+                        0,
+                    ),
+                ],
+                play,
             ),
+            texts(ticks),
         ],
     )
 
 
 def equilibrium_option(
-    fleet: pd.DataFrame, demand: pd.Series, surplus: bool = False, voll_label: str = "VOLL"
+    fleet: pd.DataFrame,
+    demand: pd.Series,
+    surplus: bool = False,
+    voll_label: str = "VOLL",
+    play=True,
 ) -> dict:
     """Offre en paliers, demande à la VOLL (axe des prix interrompu), prix d'équilibre,
     surplus éventuels et énergie non distribuée.
 
     Comme `dispatch.equilibrium`. L'équilibre se calcule par `dispatch.solve_equilibrium`.
+    Le graphique se construit dans l'ordre du raisonnement : les paliers par coût
+    croissant, la demande, le prix (et l'énergie non distribuée), puis les surplus.
+    `play` : phases animées (`core.stage`) parmi « parc », « demande », « prix »,
+    « surplus » ; les autres, déjà vues sur une slide précédente, sont dessinées d'emblée.
     """
     m = demand_model(fleet, demand)
     eq = solve_equilibrium(fleet, demand)
@@ -370,62 +406,56 @@ def equilibrium_option(
     xmax = max(m.cap, m.q_rigid + m.width) * 1.06
     ymax = m.voll * 1.12
     gap = m.cmax * 0.08
-    series = []
-    if surplus:
-        q = [0.0, min(m.q_rigid, eq.quantity), eq.quantity]
-        series.append(
-            line(
-                [[x, round(float(m.price(x)), 2)] for x in q],
-                CONSUMER,
-                0,
-                area_to=eq.price,
-                area_color=CONSUMER,
-                z=0,
-            )
-        )
-        prod = [
-            box(r.debut, min(r.fin, eq.quantity), r.cout_variable, eq.price, PRODUCER)
-            for r in ordered.itertuples()
-            if min(r.fin, eq.quantity) > r.debut and r.cout_variable < eq.price
-        ]
-        series.append(boxes(prod, z=0))
-    series += _steps(ordered, "debut", "fin", "cout_variable", "nom", "GW")
-    if not surplus:
-        labels = _step_labels(ordered, m.cap, xmax * 0.005, short=True)
-        series.append(texts(labels))
+    labels = None if surplus else _step_labels(ordered, m.cap, xmax * 0.005, short=True)
+    parc = _steps(ordered, "debut", "fin", "cout_variable", "nom", "GW", labels)
 
     demand_line = [[0, m.voll], [m.q_rigid, m.voll], [m.q_rigid + m.width, 0]]
-    series.append(line(demand_line, DEMAND, 3, z=5))
-    # Axe interrompu entre l'échelle réelle et la VOLL
-    series.append(boxes([box(-xmax * 0.002, xmax, m.y_break, m.y_break + gap, "#fff")], z=6))
+    demande = [
+        line(demand_line, DEMAND, 3, z=5),
+        texts(
+            [
+                {
+                    "x": m.q_rigid * 0.04,
+                    "y": m.voll + m.cmax * 0.05,
+                    "text": "demande",
+                    "pos": "right",
+                    "valign": "bottom",
+                    "color": DEMAND,
+                    "size": 21,
+                }
+            ],
+            z=11,
+        ),
+    ]
+
+    # Axe interrompu entre l'échelle réelle et la VOLL, graduations : dessinés d'emblée
     breaks = [
         segment(-xmax * 0.012, y - gap * 0.3, xmax * 0.012, y + gap * 0.3, TEXT, 1.3)
         for y in (m.y_break, m.y_break + gap)
     ]
     ticks = [c for c in ordered["cout_variable"] if c > 0]
-    notes = _y_ticks(
-        [*ticks, m.voll],
-        [*(fr(c) for c in ticks), voll_label],
-        [TEXT_LIGHT] * len(ticks) + [DEMAND],
-    )
-    notes.append(
-        {
-            "x": m.q_rigid * 0.04,
-            "y": m.voll + m.cmax * 0.05,
-            "text": "demande",
-            "pos": "right",
-            "valign": "bottom",
-            "color": DEMAND,
-            "size": 21,
-        }
-    )
+    fixed = [
+        animate(boxes([box(-xmax * 0.002, xmax, m.y_break, m.y_break + gap, "#fff")], z=6), None),
+        segments(breaks, z=7),
+        animate(
+            texts(
+                _y_ticks(
+                    [*ticks, m.voll],
+                    [*(fr(c) for c in ticks), voll_label],
+                    [TEXT_LIGHT] * len(ticks) + [DEMAND],
+                ),
+                z=11,
+            ),
+            None,
+        ),
+    ]
+
     # Point d'équilibre et prix
     marks_ = [
         segment(eq.quantity, 0, eq.quantity, eq.price, TEXT_LIGHT, 1.3, "dotted"),
         segment(0, eq.price, eq.quantity, eq.price, TEXT, 1.3, [5, 4]),
-        *breaks,
     ]
-    notes.append({"x": eq.quantity, "y": 0, "text": "q*", "pos": "bottom", "size": 21})
+    notes = [{"x": eq.quantity, "y": 0, "text": "q*", "pos": "bottom", "size": 21}]
     if eq.price < m.y_break:
         notes.append(
             {
@@ -446,24 +476,6 @@ def equilibrium_option(
                 "pos": "left",
                 "valign": "bottom",
                 "size": 22,
-            }
-        )
-    if surplus:
-        notes.append(
-            {
-                "x": eq.quantity * 0.35,
-                "y": (eq.price + m.y_break) / 2,
-                "text": "surplus des\nconsommateurs",
-                "color": _shade(DEMAND, -0.35),
-                "bg": CONSUMER,
-            }
-        )
-        notes.append(
-            {
-                "x": eq.quantity * 0.6,
-                "y": eq.price * 0.55,
-                "text": "surplus des\nproducteurs",
-                "color": _shade(ACCENTS["production"], -0.45),
             }
         )
     if eq.unserved > 0:
@@ -489,17 +501,63 @@ def equilibrium_option(
         if not eq.scarcity
         else f"p* : {voll_label}, fixé par la demande"
     )
-    series += [
+    prix = [
         segments(marks_, z=7),
         marks([[eq.quantity, eq.price]], TEXT, 12, tips=[price_tip]),
         texts(notes, z=11),
     ]
+    phases = [("parc", parc, 450), ("demande", [demande], 0), ("prix", [prix], 0)]
+
+    if surplus:
+        q = [0.0, min(m.q_rigid, eq.quantity), eq.quantity]
+        prod = [
+            box(r.debut, min(r.fin, eq.quantity), r.cout_variable, eq.price, PRODUCER)
+            for r in ordered.itertuples()
+            if min(r.fin, eq.quantity) > r.debut and r.cout_variable < eq.price
+        ]
+        consumers = [
+            line(
+                [[x, round(float(m.price(x)), 2)] for x in q],
+                CONSUMER,
+                0,
+                area_to=eq.price,
+                area_color=CONSUMER,
+                z=0,
+            ),
+            texts(
+                [
+                    {
+                        "x": eq.quantity * 0.35,
+                        "y": (eq.price + m.y_break) / 2,
+                        "text": "surplus des\nconsommateurs",
+                        "color": _shade(DEMAND, -0.35),
+                        "bg": CONSUMER,
+                    }
+                ],
+                z=11,
+            ),
+        ]
+        producers = [
+            boxes(prod, z=0, enter="fondu"),
+            texts(
+                [
+                    {
+                        "x": eq.quantity * 0.6,
+                        "y": eq.price * 0.55,
+                        "text": "surplus des\nproducteurs",
+                        "color": _shade(ACCENTS["production"], -0.45),
+                    }
+                ],
+                z=11,
+            ),
+        ]
+        phases.append(("surplus", [consumers, producers], 900))
     return _base(
         grid={"left": 70, "right": 20, "top": 16, "bottom": 36},
         xAxis=axis(min=0, max=round(xmax, 1), labels=False, split=False),
         yAxis=axis(name="€/MWh", name_gap=52, min=0, max=round(ymax, 1), labels=False, split=False),
         tooltip=tooltip(),
-        series=series,
+        series=[*stage(phases, play), *fixed],
     )
 
 
@@ -688,22 +746,23 @@ def exchange_option(orders: pd.DataFrame) -> dict:
 
 
 def portfolio_option(
-    assets: pd.DataFrame, demand: float | None = None, answer: bool = False
+    assets: pd.DataFrame, demand: float | None = None, answer: bool = False, play=True
 ) -> dict:
     """Coût variable du portefeuille en paliers, et la demande des clients s'il y en a.
 
     Comme `bourse.portfolio_offer`. Avec `answer`, les flèches de la réponse.
+    `play` : phases animées (`core.stage`) parmi « parc », « demande », « reponse » :
+    une slide qui reprend le graphique de la précédente n'anime que ce qu'elle ajoute.
     """
     total = float(assets["puissance"].sum())
     top = float(assets["cout_variable"].max()) * 1.9 + 10
     ordered = assets.assign(fin=assets["puissance"].cumsum())
     ordered["debut"] = ordered["fin"] - ordered["puissance"]
-    series = _steps(ordered, "debut", "fin", "cout_variable", "element", "MW")
-    notes = []
+    names = []
     for row in ordered.itertuples():
         c = _shade(color(row.filiere), -0.35)
         if row.cout_variable > top * 0.2:
-            notes.append(
+            names.append(
                 {
                     "x": row.debut + total * 0.015,
                     "y": row.cout_variable / 2,
@@ -713,7 +772,7 @@ def portfolio_option(
                 }
             )
         else:
-            notes.append(
+            names.append(
                 {
                     "x": row.debut + total * 0.015,
                     "y": row.cout_variable,
@@ -724,26 +783,40 @@ def portfolio_option(
                     "offset": [0, -4],
                 }
             )
-    notes += _x_ticks(ordered["fin"]) + _y_ticks(ordered["cout_variable"])
-    lines = []
+    phases = [("parc", _steps(ordered, "debut", "fin", "cout_variable", "element", "MW", names),
+               450)]  # fmt: skip
     if demand:
-        lines.append(segment(demand, 0, demand, top, BUY, 2.5))
-        notes.append(
-            {
-                "x": demand,
-                "y": top * 0.99,
-                "text": f"demande des\nclients : {fr(demand)}{NNBSP}MW",
-                "pos": "bottom",
-                "color": BUY,
-                "bg": "#fff",
-                "size": SIZE_AXIS,
-            }
+        phases.append(
+            (
+                "demande",
+                [
+                    [
+                        segments([segment(demand, 0, demand, top, BUY, 2.5)]),
+                        texts(
+                            [
+                                {
+                                    "x": demand,
+                                    "y": top * 0.99,
+                                    "text": f"demande des\nclients : {fr(demand)}{NNBSP}MW",
+                                    "pos": "bottom",
+                                    "color": BUY,
+                                    "bg": "#fff",
+                                    "size": SIZE_AXIS,
+                                }
+                            ]
+                        ),
+                    ]
+                ],
+                0,
+            )
         )
     if demand and answer:
         y = top * 0.6
-        lines.append(segment(demand, y, demand * 0.25, y, BUY, 2, arrow="fin"))
-        lines.append(segment(demand, y, total, y, SELL, 2, arrow="fin"))
-        notes.append(
+        arrows = [
+            segment(demand, y, demand * 0.25, y, BUY, 2, arrow="fin"),
+            segment(demand, y, total, y, SELL, 2, arrow="fin"),
+        ]
+        notes = [
             {
                 "x": demand * 0.6,
                 "y": y,
@@ -752,9 +825,7 @@ def portfolio_option(
                 "color": BUY,
                 "bold": False,
                 "size": SIZE_AXIS,
-            }
-        )
-        notes.append(
+            },
             {
                 "x": (demand + total) / 2,
                 "y": y,
@@ -763,9 +834,13 @@ def portfolio_option(
                 "color": SELL,
                 "bold": False,
                 "size": SIZE_AXIS,
-            }
-        )
-    series += [segments(lines), texts(notes)]
+            },
+        ]
+        phases.append(("reponse", [[segments(arrows), texts(notes)]], 0))
+    series = [
+        *stage(phases, play),
+        texts(_x_ticks(ordered["fin"]) + _y_ticks(ordered["cout_variable"])),
+    ]
     return _base(
         grid={"left": 74, "right": 16, "top": 12, "bottom": 66},
         xAxis=axis(
