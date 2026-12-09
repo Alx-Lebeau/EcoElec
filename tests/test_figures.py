@@ -306,3 +306,35 @@ def test_horizons():
     plt.close(fig)
     assert echarts.forecast_errors_option(errors)["series"]
     assert echarts.start_up_option(times)["series"]
+
+
+def test_echarts_schemas_economiques():
+    """Schémas du cadre en ECharts : options valides, mêmes points remarquables que matplotlib."""
+    from pyelec import echarts, economie
+
+    _check_options(
+        [
+            echarts.fixed_and_variable_costs_option(),
+            echarts.short_run_marginal_cost_option(),
+            echarts.long_run_marginal_cost_option(),
+            echarts.marginal_utility_option(),
+            echarts.marginal_utility_option(voll=True),
+            echarts.welfare_option(),
+            *(
+                echarts.optimum_option(voll=v, known=k)
+                for v in (False, True)
+                for k in (False, True)
+            ),
+            *(echarts.market_option(voll=v) for v in (False, True)),
+        ]
+    )
+    q, v = economie.optimum_point()
+    dots = [
+        s["data"][0]["value"]
+        for s in echarts.optimum_option()["series"]
+        if s["type"] == "scatter" and s.get("symbolSize") == 13
+    ]
+    assert dots == [[q, v]]
+    # Courbes déjà vues : dessinées sans animation
+    curves = [s for s in echarts.market_option(known=True)["series"] if s["type"] == "line"]
+    assert all(s.get("animation") is False for s in curves if s.get("data"))

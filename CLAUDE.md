@@ -153,8 +153,11 @@ parcours, une page des séances avec les chapitres du poly à lire.
   rectangles) : la version ECharts d'une figure y reprend les calculs de sa version
   matplotlib, qui reste la version statique (poly, TP). Schémas et figures stylisées sans
   données : matplotlib en SVG, texte vectorisé en Source Sans 3 (`style.use_svg()` après
-  `style.use()` dans chaque `slides.qmd` qui en contient). `ecoelec generer` charge ECharts
-  dans les decks qui en ont besoin.
+  `style.use()` dans chaque `slides.qmd` qui en contient). Exception : les courbes
+  économiques stylisées (coûts, utilité, surplus, optimum, équilibre, `pyelec/echarts/economie.py`)
+  sont en ECharts, pour se construire dans l'ordre du raisonnement. Une slide n'anime que ce
+  qu'elle ajoute (`known=True` : courbes déjà vues dessinées d'emblée). `ecoelec generer`
+  charge ECharts dans les decks qui en ont besoin.
 - Code réutilisé d'un module à l'autre : dans `pyelec`, pas copié dans les documents.
 - Optimisation : PuLP avec HiGHS.
 - `uv run ruff check . && uv run ruff format .` avant de valider.

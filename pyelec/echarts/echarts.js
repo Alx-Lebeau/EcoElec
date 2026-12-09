@@ -55,6 +55,29 @@
       const d = new Date(v);
       return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
     },
+    // aire : les données sont les sommets d'un polygone, dessiné une fois (première donnée).
+    // À l'entrée, un masque la découvre de gauche à droite (pyelec.echarts.economie).
+    aire: (params, api) => {
+      if (params.dataIndexInside > 0) return null;
+      const pts = [];
+      for (let i = 0; i < params.dataInsideLength; i++) {
+        pts.push(api.coord([api.value(0, i), api.value(1, i)]));
+      }
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const x0 = Math.min(...xs);
+      const y0 = Math.min(...ys);
+      return {
+        type: "polygon",
+        shape: { points: pts },
+        style: { fill: api.visual("color") },
+        clipPath: {
+          type: "rect",
+          shape: { x: x0, y: y0 - 1, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 + 2 },
+          enterFrom: { shape: { width: 0 } },
+        },
+      };
+    },
     // rectangle plein : data [x0, x1, y0, y1], couleur et opacité de la donnée
     rectangle: (params, api) => {
       const p0 = api.coord([api.value(0), api.value(2)]);

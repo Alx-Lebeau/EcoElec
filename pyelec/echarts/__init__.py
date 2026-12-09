@@ -19,7 +19,8 @@ la cellule du premier graphique, que les marques peuvent retirer du deck.
 Organisation : `core` (bloc HTML, réglages et éléments de dessin communs), puis un
 fichier par thème, qui reprend les figures matplotlib du module de même nom
 (`pyelec.dispatch`, `pyelec.investment`, `pyelec.case_study`) : `system` (module
-système), `dispatch` et `horizons` (court terme), `investment` (long terme), `case_study` (étude
+système), `economie` (schémas du cadre d'analyse, animés dans l'ordre du
+raisonnement), `dispatch` et `horizons` (court terme), `investment` (long terme), `case_study` (étude
 de cas EnR). Les figures matplotlib restent la version statique (poly, TP).
 """
 
@@ -41,6 +42,15 @@ from pyelec.echarts.dispatch import (
     portfolio_option,
     supply_curve_option,
     voll_option,
+)
+from pyelec.echarts.economie import (
+    fixed_and_variable_costs_option,
+    long_run_marginal_cost_option,
+    marginal_utility_option,
+    market_option,
+    optimum_option,
+    short_run_marginal_cost_option,
+    welfare_option,
 )
 from pyelec.echarts.horizons import forecast_errors_option, start_up_option
 from pyelec.echarts.investment import (
@@ -70,6 +80,7 @@ __all__ = [
     "co2_screening_option",
     "equilibrium_option",
     "exchange_option",
+    "fixed_and_variable_costs_option",
     "forecast_errors_option",
     "fr",
     "fuel_prices_option",
@@ -79,8 +90,12 @@ __all__ = [
     "load_duration_option",
     "load_variability_option",
     "loader_html",
+    "long_run_marginal_cost_option",
+    "marginal_utility_option",
+    "market_option",
     "market_shares_option",
     "mix_option",
+    "optimum_option",
     "portfolio_option",
     "price_duration_option",
     "rent_option",
@@ -89,6 +104,7 @@ __all__ = [
     "screening_curves_option",
     "screening_method_option",
     "sector_donut_option",
+    "short_run_marginal_cost_option",
     "solar_dispatch_option",
     "solar_price_duration_option",
     "solar_profile_option",
@@ -96,4 +112,5 @@ __all__ = [
     "start_up_option",
     "supply_curve_option",
     "voll_option",
+    "welfare_option",
 ]

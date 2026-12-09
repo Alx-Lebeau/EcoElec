@@ -179,10 +179,8 @@ l'investissement, ou autre chose ?
 :::: {.columns}
 ::: {.column width="52%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.fixed_and_variable_costs(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.fixed_and_variable_costs_option(), height=440))
 ```
 :::
 ::: {.column width="48%"}
@@ -532,10 +530,8 @@ l'optimum, et le parc optimal se construit par blocs (long terme).
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.marginal_utility(ax, voll=True)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.marginal_utility_option(voll=True), height=440))
 ```
 :::
 ::: {.column width="45%"}
