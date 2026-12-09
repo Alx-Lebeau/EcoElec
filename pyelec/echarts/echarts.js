@@ -88,6 +88,19 @@
         style: api.style(),
       };
     },
+    // même rectangle, qui monte depuis sa base à l'entrée (paliers d'une courbe d'offre)
+    "rectangle-monte": (params, api) => {
+      const r = FORMATTERS.rectangle(params, api);
+      r.originY = r.shape.y + r.shape.height;
+      r.enterFrom = { scaleY: 0 };
+      return r;
+    },
+    // même rectangle, en fondu à l'entrée (aires de rente, de surplus)
+    "rectangle-fondu": (params, api) => {
+      const r = FORMATTERS.rectangle(params, api);
+      r.enterFrom = { style: { opacity: 0 } };
+      return r;
+    },
     // point [température, GW, jj/mm]
     "point-temperature": (p) =>
       p.value[2] + " (" + p.seriesName + ")<br>" + fr(p.value[0], 1) + NBSP + "°C, " + fr(p.value[1], 1) + NBSP + "GW",

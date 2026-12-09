@@ -338,3 +338,39 @@ def test_echarts_schemas_economiques():
     # Courbes déjà vues : dessinées sans animation
     curves = [s for s in echarts.market_option(known=True)["series"] if s["type"] == "line"]
     assert all(s.get("animation") is False for s in curves if s.get("data"))
+
+
+def test_echarts_mise_en_scene():
+    """`core.stage` : phases successives, phases non jouées dessinées d'emblée ; options des
+    decks court terme et long terme valides avec et sans animation."""
+    from pyelec import bourse, dispatch, echarts, investment
+    from pyelec.echarts.core import stage
+
+    a, b, c = ({"type": "line"} for _ in range(3))
+    stage([("un", [[a], [b]], 300), ("deux", [[c]], 0)])
+    assert (a["animationDelay"], b["animationDelay"], c["animationDelay"]) == (0, 300, 1100)
+    a, c = {"type": "line"}, {"type": "line", "markLine": {}}
+    stage([("un", [[a]], 0), ("deux", [[c]], 0)], play=("deux",))
+    assert a["animation"] is False and c["markLine"]["animationDelay"] == 0
+    assert c["markLine"]["animation"] is True
+
+    fleet, demand = dispatch.load_fleet(), dispatch.load_demand()
+    assets, clients = bourse.load_portfolio()
+    shed = investment.with_load_shedding(
+        investment.load_options(), investment.load_reliability()["critere_defaillance"]
+    )
+    ldc = investment.duration_curve(investment.load_curve())
+    prices = investment.hourly_prices(shed, investment.load_curve())
+    rents = investment.inframarginal_rents(shed, prices)
+    options = [
+        echarts.supply_curve_option(fleet),
+        echarts.gas_cost_option(dispatch.gas_plant_costs(), play=False),
+        echarts.equilibrium_option(fleet, demand.loc["normale"], surplus=True, play=("surplus",)),
+        echarts.equilibrium_option(fleet, demand.loc["tendue"], play=()),
+        echarts.portfolio_option(assets, clients, answer=True, play=("reponse",)),
+        echarts.screening_curves_option(shed, lower=True, breakeven=True, play=("enveloppe",)),
+        echarts.screening_curves_option(shed, zoom=True),
+        echarts.screening_method_option(shed, ldc, play=("tranches",)),
+        echarts.rent_option(prices, shed, rents, "ccg", play=("rente", "barres")),
+    ]
+    _check_options(options)

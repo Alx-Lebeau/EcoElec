@@ -391,15 +391,16 @@ def box(x0, x1, y0, y1, c: str, opacity: float = 1.0, tip: str | None = None) ->
     return item
 
 
-def boxes(items: list, grid: int = 0, z: int = 1) -> dict:
+def boxes(items: list, grid: int = 0, z: int = 1, enter: str | None = None) -> dict:
     """Rectangles pleins (`items` : résultats de `box`), dessinés par `fn:rectangle`.
 
-    Infobulle au survol des rectangles qui ont un `tip`.
+    Infobulle au survol des rectangles qui ont un `tip`. `enter` : entrée animée,
+    « monte » (depuis la base du rectangle) ou « fondu ».
     """
     return {
         "type": "custom",
         **_on(grid),
-        "renderItem": "fn:rectangle",
+        "renderItem": f"fn:rectangle-{enter}" if enter else "fn:rectangle",
         "encode": {"x": [0, 1], "y": [2, 3]},
         "z": z,
         "silent": not any("tip" in it for it in items),
@@ -422,3 +423,46 @@ def legend(names: list[str], **extra) -> dict:
         **extra,
     }
     return {k: v for k, v in style.items() if v is not None}  # None : position retirée
+
+
+# ---------------------------------------------------------------------------
+# Mise en scène : un graphique qui se construit dans l'ordre du raisonnement
+
+
+def timing(delay: int | None, duration: int = 800) -> dict:
+    """Animation d'entrée d'une série : début `delay` (ms) ; None, dessinée d'emblée."""
+    if delay is None:
+        return {"animation": False}
+    return {
+        "animation": True,  # `segments` coupe l'animation de ses traits par défaut
+        "animationDelay": delay,
+        "animationDuration": duration,
+        "animationEasing": "cubicOut",
+    }
+
+
+def animate(series: dict, delay: int | None, duration: int = 800) -> dict:
+    """Règle l'entrée d'une série (traits de `segments` compris) ; renvoie la série."""
+    target = series.get("markLine", series)
+    target.update(timing(delay, duration))
+    return series
+
+
+def stage(phases: list, play=True) -> list[dict]:
+    """Séries d'un graphique, phase par phase.
+
+    `phases` : (nom, groupes, pas) ; un groupe est une liste de séries qui entrent
+    ensemble, les groupes d'une phase se suivent à `pas` ms d'écart (paliers l'un
+    après l'autre), la phase suivante commence ensuite. `play` : noms des phases à
+    animer (True : toutes). Les autres phases sont dessinées d'emblée : ce qu'une
+    slide précédente montrait déjà ne se rejoue pas. Sans animation à l'impression.
+    """
+    out, t = [], 0
+    for name, groups, step in phases:
+        on = play is True or name in play
+        for i, group in enumerate(groups):
+            for s in group:
+                out.append(animate(s, t + i * step if on else None))
+        if on and groups:
+            t += (len(groups) - 1) * step + 800
+    return out

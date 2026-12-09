@@ -612,7 +612,9 @@ delestage_tac, tac_ccg, ccg_nucleaire = (s.start for s in segments[1:])
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.screening_curves_option(avec_delestage, lower=True, breakeven=True),
+    echarts.screening_curves_option(
+        avec_delestage, lower=True, breakeven=True, play=("enveloppe", "equilibres")
+    ),
     height=440,
     source=f"{source_options} ; VOLL stylisée",
     date=str(annee_prix),
@@ -735,7 +737,7 @@ ni stockage, ni démarrages, ni rampes. Hypothèse à lever plus tard.
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.screening_method_option(avec_delestage, monotone),
+    echarts.screening_method_option(avec_delestage, monotone, play=("tranches",)),
     height=480,
     source=f"{source_options} ; {source_courbe}",
     date=str(annee_prix),
@@ -875,7 +877,9 @@ def k(filiere, colonne="rente", chiffres=0):
 ```{python}
 #| output: asis
 print(echarts.chart(
-    echarts.rent_option(prix, avec_delestage, rentes, "ccg"),
+    echarts.rent_option(
+        prix, avec_delestage, rentes, "ccg", play=("cout", "rente", "barres")
+    ),
     height=330,
     source=f"{source_options} ; {source_courbe}",
     date=str(annee_prix),

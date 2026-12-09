@@ -14,18 +14,11 @@ s'anime. Les PDF (decktape) capturent l'état final.
 import numpy as np
 
 from pyelec import economie as e
-from pyelec.echarts.core import TEXT, _base, line, marks, segment, segments, texts
+from pyelec.echarts.core import TEXT, _base, line, marks, segment, segments, texts, timing
 from pyelec.schema import _shade
 
 HEIGHT = 440  # hauteur d'un schéma en colonne de slide (55 % de la largeur)
 _GRID = {"left": 80, "right": 24, "top": 16, "bottom": 62}
-
-
-def _timing(delay: int | None, duration: int = 800) -> dict:
-    """Animation d'une série : début `delay` (ms) ; None, dessinée d'emblée."""
-    if delay is None:
-        return {"animation": False}
-    return {"animationDelay": delay, "animationDuration": duration, "animationEasing": "cubicOut"}
 
 
 def _points(x, y) -> list:
@@ -37,7 +30,7 @@ def _q(end: float, start: float = 0.0, n: int = 121) -> np.ndarray:
 
 
 def _curve(x, y, c: str, delay=0, duration: int = 900, **extra) -> dict:
-    return line(_points(x, y), c, width=3.5, z=4, **_timing(delay, duration), **extra)
+    return line(_points(x, y), c, width=3.5, z=4, **timing(delay, duration), **extra)
 
 
 def _band(x, low, high, c: str, delay=0, duration: int = 900) -> dict:
@@ -53,7 +46,7 @@ def _band(x, low, high, c: str, delay=0, duration: int = 900) -> dict:
         "z": 1,
         "itemStyle": {"color": c},
         "data": _points(np.concatenate([x, x[::-1]]), np.concatenate([high, low[::-1]])),
-        **_timing(delay, duration),
+        **timing(delay, duration),
     }
 
 
@@ -64,7 +57,7 @@ def _text(x, y, s: str, ha="center", va="center", bold=False, **style) -> dict:
 
 
 def _texts(items: list, delay=None) -> dict:
-    return {**texts(items), **_timing(delay, 500)}
+    return {**texts(items), **timing(delay, 500)}
 
 
 def _ticks(items: list, delay=None) -> dict:
@@ -81,12 +74,12 @@ def _ticks(items: list, delay=None) -> dict:
 def _guides(items: list, delay=None) -> dict:
     """Pointillés vers les axes, seuils, flèches : résultats de `core.segment`."""
     s = segments(items)
-    s["markLine"].update(_timing(delay, 400))
+    s["markLine"].update(timing(delay, 400))
     return s
 
 
 def _dot(x, y, delay=None) -> dict:
-    return {**marks([[x, y]], size=13), **_timing(delay, 400)}
+    return {**marks([[x, y]], size=13), **timing(delay, 400)}
 
 
 def _option(
