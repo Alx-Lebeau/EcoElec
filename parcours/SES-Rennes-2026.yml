@@ -6,6 +6,7 @@ options: [approfondissement, formel]
 seances:
   - titre: Du système électrique au prix de court terme
     duree: 90
+    introduction: parcours/textes/SES-Rennes-2026.qmd
     modules:
       - systeme
       - cadre: {sans: approfondissement}

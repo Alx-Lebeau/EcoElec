@@ -1,0 +1,4 @@
+cas,puissance,energie,rendement
+decharge-multiple,2,10,0.75
+prix-decharge,2,10,0.75
+prix-charge,2,2,0.75

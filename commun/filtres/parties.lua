@@ -28,6 +28,14 @@ marqueurs.
 local MARKER = "ecoelec-module"
 local SEPARATOR = " · "
 
+-- Les étiquettes sont des attributs, hors de portée de typographie.lua : espaces
+-- insécables posées ici (insécable avant « : », fine insécable avant « ; ! ? »).
+local function typography(text)
+  text = text:gsub(" :", "\u{00A0}:")
+  text = text:gsub(" ([;!?])", "\u{202F}%1")
+  return text
+end
+
 local function is_marker(b)
   return b.t == "Div" and b.classes:includes(MARKER)
 end
@@ -115,7 +123,7 @@ local function annotate(blocks)
       end
       if current then
         local label = section and (section.title .. SEPARATOR .. current) or current
-        b.attributes["data-partie"] = label
+        b.attributes["data-partie"] = typography(label)
         b.attributes["style"] = string.format("--partie: %d; --parties: %d", rank[current], #order)
       end
     end

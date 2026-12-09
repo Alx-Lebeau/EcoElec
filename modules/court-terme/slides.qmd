@@ -772,7 +772,7 @@ fixe entre le coût de la TAC et la VOLL, au niveau où les consommateurs flexib
 renoncent.
 :::
 
-## Du planificateur au marché {.intercalaire}
+## À quelles conditions le marché retrouve-t-il l'optimum ? {.intercalaire}
 
 ## La bourse de l'électricité {partie="La bourse"}
 
@@ -807,8 +807,9 @@ un prix par quart d'heure du lendemain, payé et reçu par tous les ordres reten
 ::::
 
 ::: {.notes}
-Du planificateur au marché : plus personne ne connaît tous les coûts. Chaque acteur
-connaît les siens et les traduit en ordres, la bourse les agrège.
+Du planificateur bienveillant, référence théorique, au marché : plus personne ne
+connaît tous les coûts. Chaque acteur connaît les siens et les traduit en ordres, la
+bourse les agrège.
 
 Lecture : les achats classés par prix maximal décroissant forment la courbe d'achat,
 les ventes classées par prix minimal croissant la courbe de vente. Au croisement,
@@ -1143,25 +1144,331 @@ flexibles. Ces marchés reviennent dans le module sur la séquence des marchés 
 
 ## Effets des stockages et des interconnexions {.intercalaire}
 
-## Le stockage : déplacer l'énergie dans le temps {partie="Stockage"}
+## Deux pays isolés, deux prix {partie="Interconnexions"}
 
-::: {.attention}
-À rédiger.
+```{python}
+from pyelec import interconnection
+
+parc_ic = interconnection.load_fleet()
+cas_ic = interconnection.load_cases()
+eq_ic = {
+    cas: interconnection.equilibrium(parc_ic, r.demande_a, r.demande_b, r.capacite_echange)
+    for cas, r in cas_ic.iterrows()
+}
+```
+
+::: {.figure-large}
+```{python}
+fig, ax = plt.subplots(figsize=(11, 3.7))
+interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["isoles"])
+plt.show()
+```
 :::
 
-- Une batterie achète aux heures de prix bas et revend aux heures de prix hauts.
-- Formation des prix avec stockage : écarts de prix réduits entre les heures.
-- Rente du stockage : l'écart de prix entre la charge et la décharge.
-
-## Interconnexions : la convergence des prix {partie="Interconnexions"}
-
-::: {.attention}
-À rédiger.
+::: {.sous-schema}
+Sans échange, chaque pays équilibre seul son offre et sa demande :
+`{python} number(eq_ic["isoles"].price_a)` €/MWh en A, `{python} number(eq_ic["isoles"].price_b)` €/MWh en B.
 :::
 
-- Interconnexion non saturée : les prix des deux zones convergent.
-- Interconnexion saturée : les prix se séparent.
-- Rente de congestion : écart de prix multiplié par la capacité d'échange.
+::: {.notes}
+Deux pays stylisés, chacun avec son merit order. Isolés, chacun a son prix : celui
+de son moyen marginal. A dispose d'un moyen bon marché peu utilisé, B appelle son moyen
+le plus cher. Un échange de A vers B ferait baisser le coût total : produire en A à
+`{python} number(eq_ic["isoles"].price_a)` €/MWh plutôt qu'en B à
+`{python} number(eq_ic["isoles"].price_b)` €/MWh.
+:::
+
+## Interconnexion saturée : les prix se séparent
+
+::: {.figure-large}
+```{python}
+fig, ax = plt.subplots(figsize=(11, 3.7))
+interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["sature"])
+plt.show()
+```
+:::
+
+::: {.sous-schema}
+A exporte toute la capacité K, le prix de B baisse à `{python} number(eq_ic["sature"].price_b)` €/MWh
+sans rejoindre celui de A : l'interconnexion est **saturée**, les prix restent différents.
+**Rente de congestion** : l'écart de prix sur le flux échangé,
+(`{python} number(eq_ic["sature"].price_b)` − `{python} number(eq_ic["sature"].price_a)`) €/MWh × K.
+Rapportée à la capacité, c'est le gain qu'apporterait un MW d'interconnexion de plus.
+:::
+
+::: {.notes}
+L'export augmente la demande adressée aux moyens de A et diminue celle adressée aux
+moyens de B. A exporte tant que son prix reste inférieur à celui de B, dans la limite
+de la capacité K. Ici, la capacité est épuisée avant que les prix ne se rejoignent :
+A reste à `{python} number(eq_ic["sature"].price_a)` €/MWh, B passe à
+`{python} number(eq_ic["sature"].price_b)` €/MWh (B~3~ n'est plus appelé).
+
+Rente de congestion : l'électricité est achetée au prix de A et vendue au prix de B.
+L'écart, multiplié par le flux, revient au détenteur de la capacité d'échange : les
+gestionnaires de réseau de transport, qui l'allouent par le couplage des marchés
+(Euphemia) ou par enchères de capacité. Le droit européen affecte ces recettes en
+priorité à garantir et à accroître les capacités d'échange (règlement (UE) 2019/943,
+article 19).
+
+Rente par MW de capacité : l'écart de prix, `{python} number(eq_ic["sature"].price_b - eq_ic["sature"].price_a)` €/MWh.
+C'est la valeur marginale de la capacité d'échange : un MW de plus permettrait de
+remplacer un MWh produit en B par un MWh produit en A, et d'économiser l'écart de
+coût, tant que l'interconnexion reste saturée. Signal d'investissement : au long
+terme, à l'optimum, la rente de congestion couvre le coût de développement de
+l'interconnexion.
+:::
+
+## Interconnexion non saturée : les prix convergent
+
+::: {.figure-large}
+```{python}
+fig, ax = plt.subplots(figsize=(11, 3.7))
+interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["non-sature"])
+plt.show()
+```
+:::
+
+::: {.sous-schema}
+Demande plus faible en B : une partie de la capacité suffit. L'interconnexion n'est
+**pas saturée**, les prix sont identiques (`{python} number(eq_ic["non-sature"].price_a)` €/MWh),
+et la rente de congestion est nulle.
+:::
+
+::: {.notes}
+A exporte jusqu'à ce que les prix s'égalisent, avant d'atteindre la capacité K. Les
+deux pays forment alors une seule zone de prix. Avec A~1~ et B~1~ au même coût, la
+répartition de la production entre eux est indifférente : tout flux de l'intervalle
+qui égalise les prix est optimal (le schéma en retient un).
+
+C'est ce que calcule le couplage des marchés : un prix unique tant que les
+interconnexions ne sont pas saturées, des prix séparés sinon.
+:::
+
+## Formation des prix avec un stockage (1/3) {partie="Stockage"}
+
+```{python}
+from pyelec import storage
+
+cas_st = {c: storage.load_case(c) for c in ("decharge-multiple", "prix-decharge", "prix-charge")}
+res_st = {c: storage.dispatch(k) for c, k in cas_st.items()}
+
+
+def couts_st(c):
+    """Coûts des moyens d'un cas, par moyen, et rendement de la batterie."""
+    k = cas_st[c]
+    return k.units.set_index("moyen")["cout_variable"], k.battery.efficiency
+
+
+def cadre_pointe(r, k, marge=0.4):
+    """Cadre autour du haut de l'empilement aux heures de décharge."""
+    t0, t1 = storage.hours_where(r["decharge"])
+    haut = r["demande"].iloc[t0:t1].max()
+    return ("puissance", t0, t1, haut - k.battery.power - marge, haut + marge)
+
+
+def cadre_charge(r, k, marge=0.3):
+    """Cadre autour de la charge, sous l'axe."""
+    t0, t1 = storage.hours_where(r["charge"])
+    return ("puissance", t0, t1, -k.battery.power - marge, marge)
+
+
+def cadre_prix(r, colonne, marge=4):
+    """Cadre autour du prix aux heures où `colonne` est non nulle."""
+    t0, t1 = storage.hours_where(r[colonne])
+    p = r["prix"].iloc[t0:t1]
+    return ("prix", t0, t1, p.min() - marge, p.max() + marge)
+```
+
+```{python}
+#| output: asis
+k, r = cas_st["decharge-multiple"], res_st["decharge-multiple"]
+print(storage.parameters_html(k))
+```
+
+:::: {.columns}
+::: {.column width="60%"}
+::: {.r-stack .figure-stockage}
+::: {}
+```{python}
+storage.dispatch_figure(k, r, answer=False)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=1}
+```{python}
+storage.dispatch_figure(k, r)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=2}
+```{python}
+cadres_a = (cadre_pointe(r, k), cadre_charge(r, k))
+storage.dispatch_figure(k, r, highlights=cadres_a)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=3}
+```{python}
+storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'decharge'),))
+plt.show()
+```
+:::
+:::
+:::
+::: {.column width="40%" .reponses-stockage}
+**Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?
+
+::: {.fragment fragment-index=2}
+- Une seule heure creuse : la batterie se charge, puis se décharge à la pointe.
+- Plusieurs répartitions de la décharge entre les heures de pointe ont le même coût : la solution n'est pas unique.
+- Charger sur la production 2 pour éviter l'effacement ne paie pas, à cause des pertes : `{python} number(couts_st("decharge-multiple")[0]["production-2"] / couts_st("decharge-multiple")[1], 2)` €/MWh (`{python} number(couts_st("decharge-multiple")[0]["production-2"])` / `{python} number(couts_st("decharge-multiple")[1], 2)`) contre `{python} number(couts_st("decharge-multiple")[0]["effacement"])` €/MWh.
+:::
+
+::: {.fragment fragment-index=3}
+- L'effacement reste marginal : `{python} number(couts_st("decharge-multiple")[0]["effacement"])` €/MWh à la pointe.
+- Même aux heures de décharge sans effacement : un MWh déchargé à une heure manque à une autre, où il faut l'effacer. Le prix se propage à toutes les heures de décharge.
+:::
+:::
+::::
+
+::: {.notes}
+Douze heures, deux moyens de production, un effacement et une batterie. Le dispatch
+minimise le coût total. Le prix d'une heure est le coût d'un MWh de consommation en
+plus cette heure-là (variable duale de l'équilibre offre-demande).
+
+Rendement aller-retour de 75 % : 1 MWh chargé rend 0,75 MWh. Pertes réparties entre
+la charge et la décharge dans le modèle, sans effet sur les résultats.
+
+Ici l'heure creuse est unique : la batterie ne peut charger que sa puissance pendant
+une heure, bien moins que ce qu'il faudrait pour éviter tout l'effacement. L'énergie
+stockée est rare, elle vaut le coût de l'effacement qu'elle évite.
+:::
+
+## Formation des prix avec un stockage (2/3)
+
+```{python}
+#| output: asis
+k, r = cas_st["prix-decharge"], res_st["prix-decharge"]
+print(storage.parameters_html(k))
+```
+
+:::: {.columns}
+::: {.column width="60%"}
+::: {.r-stack .figure-stockage}
+::: {}
+```{python}
+storage.dispatch_figure(k, r, answer=False)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=1}
+```{python}
+storage.dispatch_figure(k, r)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=2}
+```{python}
+cadres_a = (cadre_pointe(r, k),)
+storage.dispatch_figure(k, r, highlights=cadres_a)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=3}
+```{python}
+storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'decharge'),))
+plt.show()
+```
+:::
+:::
+:::
+::: {.column width="40%" .reponses-stockage}
+**Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?
+
+::: {.fragment fragment-index=2}
+- Trois heures creuses : la batterie charge assez pour remplacer entièrement l'effacement à la pointe.
+:::
+
+::: {.fragment fragment-index=3}
+- Prix de la pointe : 1 MWh consommé en plus, c'est 1 / `{python} number(couts_st("prix-decharge")[1], 2)` = `{python} number(1 / couts_st("prix-decharge")[1], 2)` MWh à charger en heure creuse, où l'électricité vaut `{python} number(couts_st("prix-decharge")[0]["production-1"])` €/MWh.
+- Soit `{python} number(res_st["prix-decharge"]["prix"].max(), 2)` €/MWh : le prix de la charge, divisé par le rendement, fixe celui de la décharge.
+:::
+:::
+::::
+
+::: {.notes}
+Avec trois heures creuses, la batterie charge assez pour couvrir toute la pointe :
+l'effacement n'est plus appelé. Le moyen marginal de la pointe est alors la batterie,
+dont le coût est celui de l'électricité qu'elle a achetée, augmenté des pertes.
+
+Au rendement près, la batterie égalise les prix entre heures creuses et heures pleines.
+Sans perte, le prix serait le même aux deux.
+:::
+
+## Formation des prix avec un stockage (3/3)
+
+```{python}
+#| output: asis
+k, r = cas_st["prix-charge"], res_st["prix-charge"]
+print(storage.parameters_html(k))
+```
+
+:::: {.columns}
+::: {.column width="60%"}
+::: {.r-stack .figure-stockage}
+::: {}
+```{python}
+storage.dispatch_figure(k, r, answer=False)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=1}
+```{python}
+storage.dispatch_figure(k, r)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=2}
+```{python}
+cadres_a = (cadre_charge(r, k),)
+storage.dispatch_figure(k, r, highlights=cadres_a)
+plt.show()
+```
+:::
+::: {.fragment fragment-index=3}
+```{python}
+storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'charge'),))
+plt.show()
+```
+:::
+:::
+:::
+::: {.column width="40%" .reponses-stockage}
+**Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?
+
+::: {.fragment fragment-index=2}
+- La recharge utilise toute la puissance restante de la production 1.
+- Charger sur la production 2 ne paie pas : `{python} number(couts_st("prix-charge")[0]["production-2"] / couts_st("prix-charge")[1], 2)` €/MWh contre `{python} number(couts_st("prix-charge")[0]["effacement"])` €/MWh pour l'effacement.
+:::
+
+::: {.fragment fragment-index=3}
+- Prix de l'heure de charge : 1 MWh consommé en plus, c'est 1 MWh de charge en moins, donc `{python} number(couts_st("prix-charge")[1], 2)` MWh de décharge en moins, remplacés par de l'effacement.
+- Soit `{python} number(couts_st("prix-charge")[1], 2)` × `{python} number(couts_st("prix-charge")[0]["effacement"])` = `{python} number(res_st["prix-charge"]["prix"].iloc[storage.hours_where(res_st["prix-charge"]["charge"])[0]])` €/MWh : le prix de la décharge, multiplié par le rendement, fixe celui de la charge.
+:::
+:::
+::::
+
+::: {.notes}
+Parc réduit : la production 1 ne laisse qu'une marge limitée en heure creuse, et la
+batterie, de petite énergie, ne couvre qu'une partie de la pointe. L'effacement reste
+appelé à la pointe.
+
+Le prix de l'heure de charge n'est ni celui de la production 1
+(`{python} number(couts_st("prix-charge")[0]["production-1"])` €/MWh) ni celui de la
+production 2 (`{python} number(couts_st("prix-charge")[0]["production-2"])` €/MWh) : c'est la valeur de l'énergie stockée, ramenée à l'heure de
+charge par le rendement. Cas 2 et cas 3 sont symétriques : selon que la contrainte
+porte sur la pointe ou sur la charge, le prix de l'une fixe celui de l'autre.
+:::
 
 ## À retenir {partie="Synthèse" .hors-section}
 

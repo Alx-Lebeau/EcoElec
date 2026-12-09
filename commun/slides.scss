@@ -483,3 +483,86 @@ $marques: (
   font-weight: bold;
   color: $encre;
 }
+
+// Caractéristiques d'un exemple en cartes côte à côte, pastille à la couleur de la
+// figure (`pyelec.storage.parameters_html`).
+.reveal .slides .parametres-stockage {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6em;
+  font-size: 0.5em;
+  line-height: 1.35;
+  margin-bottom: 0.3em;
+}
+.reveal .slides .parametres-stockage .carte {
+  border-left: 1px solid $gris-filet;
+  padding-left: 0.6em;
+}
+.reveal .slides .parametres-stockage .pastille {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+}
+// Figures superposées révélées l'une après l'autre (question, puis réponse) : même
+// hauteur, bornée pour laisser la place aux cartes au-dessus.
+.reveal .slides .figure-stockage img {
+  width: 100%;
+  height: auto;
+  max-height: 470px;
+  object-fit: contain;
+  margin: 0;
+}
+// Question et réponses à côté de la figure : texte resserré.
+.reveal .slides .reponses-stockage {
+  font-size: 0.6em;
+  line-height: 1.35;
+}
+.reveal .slides .reponses-stockage ul {
+  margin-top: 0.5em;
+}
+
+// Introduction d'un parcours (`pyelec.track`) : QR code vers la page du parcours, plan
+// des séances en cartes.
+.reveal .slides .qr-parcours {
+  text-align: center;
+}
+.reveal .slides .qr-parcours svg {
+  width: 260px;
+  height: auto;
+}
+.reveal .slides .plan-seances {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7em 1.2em;
+  font-size: 0.6em;
+  line-height: 1.3;
+}
+.reveal .slides .plan-seances .seance {
+  border-top: 1px solid $encre;
+  padding-top: 0.35em;
+}
+.reveal .slides .plan-seances .date {
+  @include petites-capitales;
+  color: $bleu;
+  font-size: 0.85em;
+  margin-bottom: 0.15em;
+}
+.reveal .slides .plan-seances strong {
+  display: block;
+}
+.reveal .slides .plan-seances .intervenant {
+  font-style: italic;
+  color: $gris-texte;
+}
+// reveal.js met les listes en inline-block : en bloc ici, sous-listes en retrait.
+.reveal .slides .plan-seances ul {
+  display: block;
+  margin: 0.25em 0 0 1em;
+}
+.reveal .slides .plan-seances ul ul {
+  margin-left: 1.2em;
+  font-size: 0.9em;
+  color: $gris-texte;
+}

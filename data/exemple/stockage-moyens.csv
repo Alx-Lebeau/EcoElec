@@ -1,0 +1,10 @@
+cas,moyen,capacite,cout_variable
+decharge-multiple,production-1,8,80
+decharge-multiple,production-2,3,100
+decharge-multiple,effacement,5,120
+prix-decharge,production-1,8,80
+prix-decharge,production-2,3,100
+prix-decharge,effacement,5,120
+prix-charge,production-1,5.5,80
+prix-charge,production-2,5.5,100
+prix-charge,effacement,5,120

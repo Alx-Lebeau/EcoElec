@@ -206,6 +206,27 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
 - **Source** : valeurs choisies pour l'exemple (un vendeur servi en partie).
 - **Licence** : CC BY-SA 4.0.
 
+### `exemple/stockage-moyens.csv`, `exemple/stockage-batterie.csv` et `exemple/stockage-demande.csv`
+
+- **Contenu** : trois cas de formation des prix avec un stockage, sur douze heures.
+  Moyens : capacité (GW) et coût variable (€/MWh) de deux moyens de production et d'un
+  effacement. Batterie : puissance (GW), énergie (GWh), rendement aller-retour.
+  Demande : demande horaire (GW) de chaque cas.
+- **Source** : valeurs choisies pour l'exemple, reprises d'un cours antérieur de
+  l'auteur (CentraleSupélec). Dispatch et prix calculés par `pyelec.storage`.
+- **Licence** : CC BY-SA 4.0.
+
+### `exemple/interconnexion-parc.csv` et `exemple/interconnexion-cas.csv`
+
+- **Contenu** : deux pays reliés par une interconnexion. Parc : moyens de production
+  de chaque pays (capacité en unités arbitraires, coût variable en €/MWh). Cas :
+  demande de chaque pays et capacité d'échange (mêmes unités), pour les pays isolés,
+  une interconnexion saturée et une interconnexion non saturée.
+- **Source** : valeurs choisies pour l'exemple, reprises d'un cours antérieur de
+  l'auteur (CentraleSupélec). Prix, flux et rente de congestion calculés par
+  `pyelec.interconnection`.
+- **Licence** : CC BY-SA 4.0.
+
 ### `exemple/portefeuille-bourse.csv`
 
 - **Contenu** : portefeuille illustratif d'un acteur sur la bourse, pour un quart
