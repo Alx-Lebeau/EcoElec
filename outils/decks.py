@@ -37,7 +37,7 @@ MODULE_DECKS = {"base": (), "integral": OPTIONS}
 SHARED_SOURCES = ("commun/_macros.qmd", "pyelec", "data")
 
 
-# Bouton d'accueil (icône de maison, à côté du menu) : lien relatif vers l'accueil
+# Bouton d'accueil et réglage des schémas à l'impression (icône de maison, à côté du menu) : lien relatif vers l'accueil
 # quand le deck est servi dans l'arborescence du site (dossier `slides/` ou
 # `autonome/`), sinon adresse du site publié (deck autonome copié ailleurs).
 HOME_BUTTON = r"""```{{=html}}
@@ -49,6 +49,9 @@ stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="tru
 (function () {{
   var site = location.pathname.match(/^(.*\/)(slides|autonome)\/decks\//);
   if (site) document.querySelector(".bouton-accueil").href = site[1] + "index.html";
+  // Navigateur piloté (decktape) ou impression : schémas SVG sans animation
+  if (navigator.webdriver || /print-pdf/.test(location.search))
+    document.documentElement.classList.add("fige");
 }})();
 </script>
 ```"""

@@ -34,6 +34,7 @@ from pyelec.schema import (
     _solar,
     _wind,
 )
+from pyelec.svg import step
 
 CONTRACT = ACCENTS["production"]  # orange : ce qui relève de la concurrence
 CARD_EDGE = "#cbd5e1"
@@ -121,19 +122,12 @@ def _title(ax, x, y, text, sub=None, c=TEXT, size=13):
 
 
 def two_circuits(ax: plt.Axes) -> None:
-    """Circuit contractuel et circuit physique, entre producteurs et consommateurs."""
+    """Circuit contractuel et circuit physique, entre producteurs et consommateurs.
+
+    Étapes (`pyelec.svg`) : circuit physique, circuit contractuel, régulateur.
+    """
     W, H = 16.0, 9.0
     transport, distribution = ACCENTS["transport"], ACCENTS["distribution"]
-
-    # Couloirs des deux circuits.
-    _box(ax, 3.35, 5.0, 12.65, 8.6, _shade(CONTRACT, 0.9), r=0.25, z=0)
-    _box(ax, 3.35, 0.4, 12.65, 4.0, _shade(transport, 0.92), r=0.25, z=0)
-    ax.text(3.6, 8.3, "FLUX CONTRACTUELS", fontsize=10.5, fontweight="bold",
-            color=_shade(CONTRACT, -0.25), va="center")  # fmt: skip
-    ax.text(3.6, 7.9, "qui vend à qui, à quel prix", fontsize=10, color=TEXT_LIGHT, va="center")
-    ax.text(3.6, 3.7, "FLUX PHYSIQUES", fontsize=10.5, fontweight="bold",
-            color=_shade(transport, -0.2), va="center")  # fmt: skip
-    ax.text(3.6, 3.3, "l'électricité suit le réseau", fontsize=10, color=TEXT_LIGHT, va="center")
 
     # Producteurs et consommateurs : présents dans les deux circuits.
     for x0, x1, name in ((0.2, 3.0, "Producteurs"), (13.0, 15.8, "Consommateurs")):
@@ -148,37 +142,50 @@ def two_circuits(ax: plt.Axes) -> None:
     _building(ax, 14.4, 3.25, CONSUMER)
     _house(ax, 14.4, 1.2, CONSUMER)
 
-    # Circuit contractuel : marché de gros, fournisseurs, marché de détail.
-    yc = 6.45
-    for x0, x1, name, sub in (
-        (3.9, 6.3, "Marché\nde gros", None),
-        (9.7, 12.1, "Marché\nde détail", None),
-    ):
-        _box(ax, x0, yc - 0.85, x1, yc + 0.85, "white", ec=CONTRACT, lw=2, z=2)
-        _title(ax, (x0 + x1) / 2, yc, name, c=_shade(CONTRACT, -0.3))
-    for k in (2, 1, 0):  # plusieurs fournisseurs : cartes empilées
-        d = 0.14 * k
-        _box(ax, 6.9 + d, yc - 0.85 + d, 9.1 + d, yc + 0.85 + d,
-             _shade(CONTRACT, 0.15 * k), z=2 - 0.1 * k)  # fmt: skip
-    _title(ax, 8.0, yc, "Fournisseurs", c="white")
-    for a, b in ((3.0, 3.9), (6.3, 6.9), (9.1, 9.7), (12.1, 13.0)):
-        _arrow(ax, (a, yc), (b, yc), _shade(CONTRACT, -0.15), lw=2, ls="--", both=True)
-
     # Circuit physique : réseaux de transport et de distribution.
-    yp = 1.85
-    _box(ax, 3.9, yp - 0.85, 7.6, yp + 0.85, transport, z=2)
-    _title(ax, 5.75, yp + 0.2, "Réseau de transport", "RTE", c="white")
-    _box(ax, 8.4, yp - 0.85, 12.1, yp + 0.85, distribution, z=2)
-    _title(ax, 10.25, yp + 0.2, "Réseaux de distribution", "Enedis, entreprises locales",
-           c="white")  # fmt: skip
-    _arrow(ax, (3.0, yp), (3.9, yp), transport, lw=3.5)
-    _arrow(ax, (7.6, yp), (8.4, yp), distribution, lw=3.5)
-    _arrow(ax, (12.1, yp), (13.0, yp), distribution, lw=3.5)
+    with step(ax, 1):
+        _box(ax, 3.35, 0.4, 12.65, 4.0, _shade(transport, 0.92), r=0.25, z=0)
+        ax.text(3.6, 3.7, "FLUX PHYSIQUES", fontsize=10.5, fontweight="bold",
+                color=_shade(transport, -0.2), va="center")  # fmt: skip
+        ax.text(
+            3.6, 3.3, "l'électricité suit le réseau", fontsize=10, color=TEXT_LIGHT, va="center"
+        )
+        yp = 1.85
+        _box(ax, 3.9, yp - 0.85, 7.6, yp + 0.85, transport, z=2)
+        _title(ax, 5.75, yp + 0.2, "Réseau de transport", "RTE", c="white")
+        _box(ax, 8.4, yp - 0.85, 12.1, yp + 0.85, distribution, z=2)
+        _title(ax, 10.25, yp + 0.2, "Réseaux de distribution", "Enedis, entreprises locales",
+               c="white")  # fmt: skip
+        _arrow(ax, (3.0, yp), (3.9, yp), transport, lw=3.5)
+        _arrow(ax, (7.6, yp), (8.4, yp), distribution, lw=3.5)
+        _arrow(ax, (12.1, yp), (13.0, yp), distribution, lw=3.5)
+
+    # Circuit contractuel : marché de gros, fournisseurs, marché de détail.
+    with step(ax, 2):
+        _box(ax, 3.35, 5.0, 12.65, 8.6, _shade(CONTRACT, 0.9), r=0.25, z=0)
+        ax.text(3.6, 8.3, "FLUX CONTRACTUELS", fontsize=10.5, fontweight="bold",
+                color=_shade(CONTRACT, -0.25), va="center")  # fmt: skip
+        ax.text(3.6, 7.9, "qui vend à qui, à quel prix", fontsize=10, color=TEXT_LIGHT, va="center")
+        yc = 6.45
+        for x0, x1, name, sub in (
+            (3.9, 6.3, "Marché\nde gros", None),
+            (9.7, 12.1, "Marché\nde détail", None),
+        ):
+            _box(ax, x0, yc - 0.85, x1, yc + 0.85, "white", ec=CONTRACT, lw=2, z=2)
+            _title(ax, (x0 + x1) / 2, yc, name, c=_shade(CONTRACT, -0.3))
+        for k in (2, 1, 0):  # plusieurs fournisseurs : cartes empilées
+            d = 0.14 * k
+            _box(ax, 6.9 + d, yc - 0.85 + d, 9.1 + d, yc + 0.85 + d,
+                 _shade(CONTRACT, 0.15 * k), z=2 - 0.1 * k)  # fmt: skip
+        _title(ax, 8.0, yc, "Fournisseurs", c="white")
+        for a, b in ((3.0, 3.9), (6.3, 6.9), (9.1, 9.7), (12.1, 13.0)):
+            _arrow(ax, (a, yc), (b, yc), _shade(CONTRACT, -0.15), lw=2, ls="--", both=True)
 
     # Régulateur, entre les deux circuits.
-    _box(ax, 4.6, 4.15, 11.4, 4.85, TEXT, r=0.3, z=2)
-    ax.text(8.0, 4.5, "CRE : régule les réseaux, surveille les marchés", ha="center",
-            va="center", fontsize=10, color="white", zorder=5)  # fmt: skip
+    with step(ax, 3):
+        _box(ax, 4.6, 4.15, 11.4, 4.85, TEXT, r=0.3, z=2)
+        ax.text(8.0, 4.5, "CRE : régule les réseaux, surveille les marchés", ha="center",
+                va="center", fontsize=10, color="white", zorder=5)  # fmt: skip
 
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
@@ -199,12 +206,12 @@ CHAIN_STEPS = [
 def market_chain_html() -> str:
     """Chaîne contractuelle en HTML (slides) : mêmes étapes et couleurs que `market_chain`."""
     boxes = []
-    for step, fill in CHAIN_STEPS:
+    for name, fill in CHAIN_STEPS:
         if fill is None:
             style = f"border:3px solid {CONTRACT};color:{_shade(CONTRACT, -0.3)};background:white"
         else:
             style = f"background:{fill};color:white;border:3px solid {fill}"
-        boxes.append(f'<div class="chaine-etape" style="{style}">{step}</div>')
+        boxes.append(f'<div class="chaine-etape" style="{style}">{name}</div>')
     arrow = f'<div class="chaine-fleche" style="color:{TEXT_LIGHT}">→</div>'
     return '<div class="chaine">' + arrow.join(boxes) + "</div>"
 
@@ -216,14 +223,14 @@ def market_chain(ax: plt.Axes) -> None:
     width, gap = 2.75, 0.55
     x_start = (W - 5 * width - 4 * gap) / 2
     y0, y1 = 0.25, 1.35
-    for i, (step, fill) in enumerate(zip(steps, fills)):
+    for i, (name, fill) in enumerate(zip(steps, fills)):
         x0 = x_start + i * (width + gap)
         if fill is None:
             _box(ax, x0, y0, x0 + width, y1, "white", ec=CONTRACT, lw=2)
-            _title(ax, x0 + width / 2, (y0 + y1) / 2, step, c=_shade(CONTRACT, -0.3), size=12)
+            _title(ax, x0 + width / 2, (y0 + y1) / 2, name, c=_shade(CONTRACT, -0.3), size=12)
         else:
             _box(ax, x0, y0, x0 + width, y1, fill)
-            _title(ax, x0 + width / 2, (y0 + y1) / 2, step, c="white", size=12)
+            _title(ax, x0 + width / 2, (y0 + y1) / 2, name, c="white", size=12)
         if i < 4:
             _arrow(ax, (x0 + width, (y0 + y1) / 2), (x0 + width + gap, (y0 + y1) / 2),
                    TEXT_LIGHT, lw=2)  # fmt: skip

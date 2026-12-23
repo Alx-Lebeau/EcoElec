@@ -13,11 +13,9 @@
 ```{python}
 import matplotlib.pyplot as plt
 
-from pyelec import bourse, dispatch, echarts, economie, label, style
+from pyelec import bourse, dispatch, echarts, economie, label, svg
 from pyelec.dispatch import number
 
-style.use()
-style.use_svg()
 parc = dispatch.load_fleet()
 demande = dispatch.load_demand()
 couts_gaz = dispatch.gas_plant_costs()
@@ -139,10 +137,13 @@ de l'arrêt à la pleine puissance.
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 fig, ax = plt.subplots(figsize=(10, 2.7))
 dispatch.fleet_and_demand(ax, parc, demande.loc["normale", "non_flexible"])
-style.add_source(fig, "parc et demande illustratifs", str(annee_prix))
-plt.show()
+print(svg.inline(
+    fig, "Centrales disponibles par filière et demande à servir",
+    source="parc et demande illustratifs", date=str(annee_prix),
+))
 ```
 :::
 
@@ -220,11 +221,13 @@ def rendement(filiere, base="pci"):
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
+#| output: asis
 fig, ax = plt.subplots(figsize=(5.2, 2.9))
 dispatch.gas_plant_flow(ax, centrales.loc["ccg"])
-style.add_source(fig, "CRE (rendement) ; GIEC (émissions)", str(annee_prix))
-plt.show()
+print(svg.inline(
+    fig, "Bilan d'un CCG pour 1 MWh de gaz : électricité, chaleur perdue et CO₂",
+    "figure-colonne", source="CRE (rendement) ; GIEC (émissions)", date=str(annee_prix),
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -387,13 +390,24 @@ ouverte.
 
 ## Nucléaire et hydraulique : une valeur d'usage
 
-::: {.figure-large}
+:::: {.columns}
+::: {.column width="42%"}
 ```{python}
-fig = plt.figure(figsize=(10, 2.8))
-economie.usage_value(fig)
-plt.show()
+#| output: asis
+fig, ax = plt.subplots(figsize=(4.4, 2.9))
+economie.usage_choice(ax)
+print(svg.inline(
+    fig, "Stock limité : produire maintenant ou garder pour plus tard", "figure-colonne"
+))
 ```
 :::
+::: {.column width="58%"}
+```{python}
+#| output: asis
+print(echarts.chart(echarts.usage_season_option(), height=320))
+```
+:::
+::::
 
 :::: {.columns .sous-schema}
 ::: {.column width="50%"}
@@ -490,13 +504,10 @@ demande.
 
 ## Continu ou en paliers ?
 
-::: {.figure-large}
 ```{python}
-fig = plt.figure(figsize=(11, 2.5))
-economie.marginal_cost_zoom(fig)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.marginal_cost_zoom_option(), height=330))
 ```
-:::
 
 ::: {.sous-schema}
 **En théorie**, une courbe continue : de nombreuses unités, chacune négligeable.
@@ -1112,9 +1123,10 @@ des marchés de court terme.
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 fig, ax = plt.subplots(figsize=(10, 2.2))
 horizons.market_timeline(ax)
-plt.show()
+print(svg.inline(fig, "Frise des marchés, des marchés à terme à la livraison"))
 ```
 :::
 
@@ -1153,13 +1165,10 @@ eq_ic = {
 }
 ```
 
-::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(11, 3.7))
-interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["isoles"])
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.two_zone_option(parc_ic, cas_ic.loc["isoles"]), height=390))
 ```
-:::
 
 ::: {.sous-schema}
 Sans échange, chaque pays équilibre seul son offre et sa demande :
@@ -1176,13 +1185,10 @@ le plus cher. Un échange de A vers B ferait baisser le coût total : produire e
 
 ## Interconnexion saturée : les prix se séparent
 
-::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(11, 3.7))
-interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["sature"])
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.two_zone_option(parc_ic, cas_ic.loc["sature"], play=("echange", "prix")), height=390))
 ```
-:::
 
 ::: {.sous-schema}
 A exporte toute la capacité K, le prix de B baisse à `{python} number(eq_ic["sature"].price_b)` €/MWh
@@ -1216,13 +1222,10 @@ l'interconnexion.
 
 ## Interconnexion non saturée : les prix convergent
 
-::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(11, 3.7))
-interconnection.two_zone_diagram(ax, parc_ic, cas_ic.loc["non-sature"])
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.two_zone_option(parc_ic, cas_ic.loc["non-sature"], play=("demandes", "echange", "prix")), height=390))
 ```
-:::
 
 ::: {.sous-schema}
 Demande plus faible en B : une partie de la capacité suffit. L'interconnexion n'est
@@ -1283,33 +1286,13 @@ print(storage.parameters_html(k))
 
 :::: {.columns}
 ::: {.column width="60%"}
-::: {.r-stack .figure-stockage}
-::: {}
 ```{python}
-storage.dispatch_figure(k, r, answer=False)
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.storage_option(k, r, (cadre_pointe(r, k), cadre_charge(r, k)), (cadre_prix(r, "decharge"),)),
+    height=470,
+))
 ```
-:::
-::: {.fragment fragment-index=1}
-```{python}
-storage.dispatch_figure(k, r)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=2}
-```{python}
-cadres_a = (cadre_pointe(r, k), cadre_charge(r, k))
-storage.dispatch_figure(k, r, highlights=cadres_a)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=3}
-```{python}
-storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'decharge'),))
-plt.show()
-```
-:::
-:::
 :::
 ::: {.column width="40%" .reponses-stockage}
 **Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?
@@ -1350,33 +1333,13 @@ print(storage.parameters_html(k))
 
 :::: {.columns}
 ::: {.column width="60%"}
-::: {.r-stack .figure-stockage}
-::: {}
 ```{python}
-storage.dispatch_figure(k, r, answer=False)
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.storage_option(k, r, (cadre_pointe(r, k),), (cadre_prix(r, "decharge"),)),
+    height=470,
+))
 ```
-:::
-::: {.fragment fragment-index=1}
-```{python}
-storage.dispatch_figure(k, r)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=2}
-```{python}
-cadres_a = (cadre_pointe(r, k),)
-storage.dispatch_figure(k, r, highlights=cadres_a)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=3}
-```{python}
-storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'decharge'),))
-plt.show()
-```
-:::
-:::
 :::
 ::: {.column width="40%" .reponses-stockage}
 **Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?
@@ -1411,33 +1374,13 @@ print(storage.parameters_html(k))
 
 :::: {.columns}
 ::: {.column width="60%"}
-::: {.r-stack .figure-stockage}
-::: {}
 ```{python}
-storage.dispatch_figure(k, r, answer=False)
-plt.show()
+#| output: asis
+print(echarts.chart(
+    echarts.storage_option(k, r, (cadre_charge(r, k),), (cadre_prix(r, "charge"),)),
+    height=470,
+))
 ```
-:::
-::: {.fragment fragment-index=1}
-```{python}
-storage.dispatch_figure(k, r)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=2}
-```{python}
-cadres_a = (cadre_charge(r, k),)
-storage.dispatch_figure(k, r, highlights=cadres_a)
-plt.show()
-```
-:::
-::: {.fragment fragment-index=3}
-```{python}
-storage.dispatch_figure(k, r, highlights=cadres_a + (cadre_prix(r, 'charge'),))
-plt.show()
-```
-:::
-:::
 :::
 ::: {.column width="40%" .reponses-stockage}
 **Question** : quand la batterie se charge-t-elle et se décharge-t-elle ? Quel est le prix de chaque heure ?

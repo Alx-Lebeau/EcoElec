@@ -10,11 +10,9 @@
 ```{python}
 import matplotlib.pyplot as plt
 
-from pyelec import echarts, investment, label, style
+from pyelec import echarts, investment, label, svg
 from pyelec.dispatch import number
 
-style.use()
-style.use_svg()
 options = investment.load_options()
 securite = investment.load_reliability()
 # Délestage stylisé : VOLL choisie pour que délestage et TAC se croisent au critère
@@ -974,10 +972,10 @@ pointe, Caramanis et al., 1982, pour les prix horaires).
 :::: {.columns}
 ::: {.column width="50%"}
 ```{python}
-#| classes: figure-colonne
+#| output: asis
 fig, ax = plt.subplots(figsize=(6.2, 3.8))
 investment.investment_loop(ax)
-plt.show()
+print(svg.inline(fig, "Boucle de l'investissement, jusqu'au profit nul", "figure-colonne"))
 ```
 :::
 ::: {.column width="50%"}

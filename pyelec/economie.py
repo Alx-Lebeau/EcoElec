@@ -30,10 +30,11 @@ Usage :
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import ConnectionPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import ConnectionPatch, FancyArrowPatch, FancyBboxPatch, Rectangle
 
 from pyelec.palette import color
 from pyelec.schema import ACCENTS, TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 # Couleurs : l'offre reprend la production des schémas, la demande la consommation.
 SUPPLY = ACCENTS["production"]
@@ -389,47 +390,62 @@ def _decision_box(ax, x, y, w, h, title, sub, c):
     ax.text(x, y - h * 0.2, sub, ha="center", va="center", color=TEXT, fontsize=11.5)
 
 
-def usage_value(fig: plt.Figure) -> None:
-    """Valeur d'usage d'un stock : produire maintenant ou plus tard ?
-
-    À gauche, l'arbitrage : vendre le MWh au prix du moment, ou le garder pour une
-    période future, où il aura une valeur attendue. À droite, une saison stylisée : on
-    produit quand le prix dépasse la valeur d'usage, on garde le stock sinon.
-    """
-    left, right = fig.subplots(1, 2, gridspec_kw={"width_ratios": [1, 1.35], "wspace": 0.32})
-    left.set_xlim(-0.04, 1.04)
-    left.set_ylim(-0.04, 1.04)
-    left.axis("off")
-    stock = color("hydraulique")
-    # Eau d'abord, cadre par-dessus : le contenu reste à l'intérieur du réservoir.
-    left.add_patch(Rectangle((0.02, 0.34), 0.2, 0.16, fc=_shade(stock, 0.35), ec="none", zorder=1))
-    left.add_patch(Rectangle((0.02, 0.34), 0.2, 0.32, fc="none", ec=TEXT, lw=2, zorder=2))
-    left.text(0.12, 0.3, "stock\nlimité", ha="center", va="top", color=TEXT, fontsize=12,
-              linespacing=1.2)  # fmt: skip
-    now, later = SUPPLY, DEMAND
-    _decision_box(left, 0.66, 0.82, 0.7, 0.3, "produire maintenant", "prix du moment", now)
-    _decision_box(left, 0.66, 0.18, 0.7, 0.3, "garder pour plus tard",
-                  "valeur future attendue", later)  # fmt: skip
-    for y, c in ((0.75, now), (0.25, later)):
-        left.annotate("", xy=(0.3, y), xytext=(0.23, 0.5),
-                      arrowprops={"arrowstyle": "-|>", "color": c, "lw": 2.2,
-                                  "mutation_scale": 16})  # fmt: skip
-
-    _concept_axes(right, "Temps (une saison)", "€/MWh")
+def season() -> tuple[np.ndarray, np.ndarray, float]:
+    """Saison stylisée : temps (0 à 1), prix (hauts aux deux bouts, avec des fluctuations)
+    et valeur d'usage du stock."""
     t = np.linspace(0, 1, 400)
-    # Saison stylisée : tendance (prix hauts aux deux bouts) et fluctuations.
     price = (0.5 + 0.25 * np.cos(2 * np.pi * t) + 0.06 * np.sin(2 * np.pi * 7 * t)
              + 0.04 * np.sin(2 * np.pi * 13 * t + 1))  # fmt: skip
-    value = 0.52
+    return t, price, 0.52
+
+
+def usage_choice(ax: plt.Axes) -> None:
+    """L'arbitrage : vendre le MWh au prix du moment, ou le garder pour une période
+    future, où il aura une valeur attendue."""
+    ax.set_xlim(-0.04, 1.04)
+    ax.set_ylim(-0.04, 1.04)
+    ax.axis("off")
+    stock = color("hydraulique")
+    # Eau d'abord, cadre par-dessus : le contenu reste à l'intérieur du réservoir.
+    ax.add_patch(Rectangle((0.02, 0.34), 0.2, 0.16, fc=_shade(stock, 0.35), ec="none", zorder=1))
+    ax.add_patch(Rectangle((0.02, 0.34), 0.2, 0.32, fc="none", ec=TEXT, lw=2, zorder=2))
+    ax.text(0.12, 0.3, "stock\nlimité", ha="center", va="top", color=TEXT, fontsize=12,
+            linespacing=1.2)  # fmt: skip
+    now, later = SUPPLY, DEMAND
+    choices = [
+        (0.82, 0.75, "produire maintenant", "prix du moment", now),
+        (0.18, 0.25, "garder pour plus tard", "valeur future attendue", later),
+    ]
+    for n, (y, tip, title, sub, c) in enumerate(choices, 1):
+        with step(ax, n):
+            ax.add_patch(FancyArrowPatch((0.23, 0.5), (0.3, tip), arrowstyle="-|>", color=c,
+                                         lw=2.2, mutation_scale=16))  # fmt: skip
+            _decision_box(ax, 0.66, y, 0.7, 0.3, title, sub, c)
+
+
+def usage_season(ax: plt.Axes) -> None:
+    """Une saison stylisée : on produit quand le prix dépasse la valeur d'usage, on garde
+    le stock sinon."""
+    now, later = SUPPLY, DEMAND
+    _concept_axes(ax, "Temps (une saison)", "€/MWh")
+    t, price, value = season()
     above = price > value
-    right.fill_between(t, value, price, where=above, color=_shade(now, 0.55), lw=0,
-                       interpolate=True)  # fmt: skip
-    right.plot(t, price, color=TEXT, lw=2)
-    right.hlines(value, 0, 1, color=later, lw=2.5, ls="--")
-    _tick(right, value, "valeur\nd'usage", c=later)
-    right.text(0.06, 0.93, "on produit", color=_shade(now, -0.3), fontsize=13,
-               fontweight="bold")  # fmt: skip
-    right.text(0.5, 0.03, "on garde le stock", ha="center", color=_shade(later, -0.2),
-               fontsize=13, fontweight="bold")  # fmt: skip
-    right.text(0.86, float(np.interp(0.86, t, price)) + 0.06, "prix", ha="center", color=TEXT,
-               fontsize=13)  # fmt: skip
+    ax.fill_between(t, value, price, where=above, color=_shade(now, 0.55), lw=0,
+                    interpolate=True)  # fmt: skip
+    ax.plot(t, price, color=TEXT, lw=2)
+    ax.hlines(value, 0, 1, color=later, lw=2.5, ls="--")
+    _tick(ax, value, "valeur\nd'usage", c=later)
+    ax.text(0.06, 0.93, "on produit", color=_shade(now, -0.3), fontsize=13,
+            fontweight="bold")  # fmt: skip
+    ax.text(0.5, 0.03, "on garde le stock", ha="center", color=_shade(later, -0.2),
+            fontsize=13, fontweight="bold")  # fmt: skip
+    ax.text(0.86, float(np.interp(0.86, t, price)) + 0.06, "prix", ha="center", color=TEXT,
+            fontsize=13)  # fmt: skip
+
+
+def usage_value(fig: plt.Figure) -> None:
+    """Valeur d'usage d'un stock, produire maintenant ou plus tard : l'arbitrage
+    (`usage_choice`), puis une saison (`usage_season`)."""
+    left, right = fig.subplots(1, 2, gridspec_kw={"width_ratios": [1, 1.35], "wspace": 0.32})
+    usage_choice(left)
+    usage_season(right)

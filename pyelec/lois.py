@@ -13,6 +13,7 @@ import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Wedge
 
 from pyelec.schema import ACCENTS, TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 INJECT = ACCENTS["production"]
 WITHDRAW = ACCENTS["consommation"]
@@ -67,14 +68,16 @@ def balance(ax: plt.Axes) -> None:
         (2.3, "Injections", INJECT, ["production", "déstockage", "importations"]),
         (7.7, "Soutirages", WITHDRAW, ["consommation", "stockage", "exportations", "pertes"]),
     ]
-    for x, title, c, items in columns:
-        ax.text(x, 6.05, title, ha="center", va="center", fontsize=13, fontweight="bold",
-                color=_shade(c, -0.2))  # fmt: skip
-        for k, item in enumerate(items):
-            _pill(ax, x, 5.4 - 0.58 * k, 3.6, 0.48, item, _shade(c, 0.82), tc=TEXT)
-    ax.text(5, 4.85, "=", ha="center", va="center", fontsize=34, fontweight="bold", color=TEXT)
-    ax.text(5, 3.0, "Le réseau ne stocke rien : batteries et STEP injectent ou soutirent.",
-            ha="center", va="center", fontsize=10.5, color=TEXT_LIGHT)  # fmt: skip
+    for n, (x, title, c, items) in enumerate(columns, 1):
+        with step(ax, n):
+            ax.text(x, 6.05, title, ha="center", va="center", fontsize=13, fontweight="bold",
+                    color=_shade(c, -0.2))  # fmt: skip
+            for k, item in enumerate(items):
+                _pill(ax, x, 5.4 - 0.58 * k, 3.6, 0.48, item, _shade(c, 0.82), tc=TEXT)
+    with step(ax, 3):
+        ax.text(5, 4.85, "=", ha="center", va="center", fontsize=34, fontweight="bold", color=TEXT)
+        ax.text(5, 3.0, "Le réseau ne stocke rien : batteries et STEP injectent ou soutirent.",
+                ha="center", va="center", fontsize=10.5, color=TEXT_LIGHT)  # fmt: skip
 
     # Cadran de fréquence : zone normale autour de 50 Hz.
     cx, cy, r = 5, 0.25, 1.5
@@ -83,19 +86,20 @@ def balance(ax: plt.Axes) -> None:
     def angle(f):
         return 180 - 180 * (f - span[0]) / (span[1] - span[0])
 
-    for f0, f1, c in ((49.0, 49.8, ALERT), (49.8, 50.2, OK), (50.2, 51.0, ALERT)):
-        ax.add_patch(Wedge((cx, cy), r, angle(f1), angle(f0), width=0.32,
-                           fc=_shade(c, 0.35), ec="white", lw=2, zorder=2))  # fmt: skip
-    a = math.radians(angle(50.0))
-    ax.plot([cx, cx + 0.82 * r * math.cos(a)], [cy, cy + 0.82 * r * math.sin(a)], color=TEXT,
-            lw=3, solid_capstyle="round", zorder=3)  # fmt: skip
-    ax.add_patch(Circle((cx, cy), 0.13, fc=TEXT, zorder=4))
-    ax.text(cx, cy + r + 0.28, "fréquence : 50 Hz", ha="center", va="center", fontsize=11.5,
-            fontweight="bold", color=TEXT)  # fmt: skip
-    ax.text(cx - r - 0.15, cy + 0.35, "consommation\n> production", ha="right", va="center",
-            fontsize=10.5, color=TEXT_LIGHT, linespacing=1.1)  # fmt: skip
-    ax.text(cx + r + 0.15, cy + 0.35, "production\n> consommation", ha="left", va="center",
-            fontsize=10.5, color=TEXT_LIGHT, linespacing=1.1)  # fmt: skip
+    with step(ax, 4):
+        for f0, f1, c in ((49.0, 49.8, ALERT), (49.8, 50.2, OK), (50.2, 51.0, ALERT)):
+            ax.add_patch(Wedge((cx, cy), r, angle(f1), angle(f0), width=0.32,
+                               fc=_shade(c, 0.35), ec="white", lw=2, zorder=2))  # fmt: skip
+        a = math.radians(angle(50.0))
+        ax.plot([cx, cx + 0.82 * r * math.cos(a)], [cy, cy + 0.82 * r * math.sin(a)], color=TEXT,
+                lw=3, solid_capstyle="round", zorder=3)  # fmt: skip
+        ax.add_patch(Circle((cx, cy), 0.13, fc=TEXT, zorder=4))
+        ax.text(cx, cy + r + 0.28, "fréquence : 50 Hz", ha="center", va="center", fontsize=11.5,
+                fontweight="bold", color=TEXT)  # fmt: skip
+        ax.text(cx - r - 0.15, cy + 0.35, "consommation\n> production", ha="right", va="center",
+                fontsize=10.5, color=TEXT_LIGHT, linespacing=1.1)  # fmt: skip
+        ax.text(cx + r + 0.15, cy + 0.35, "production\n> consommation", ha="left", va="center",
+                fontsize=10.5, color=TEXT_LIGHT, linespacing=1.1)  # fmt: skip
     ax.set_xlim(0, 10)
     ax.set_ylim(0, H)
     ax.set_aspect("equal")
@@ -115,28 +119,30 @@ def kirchhoff(ax: plt.Axes, power: float = 300.0) -> np.ndarray:
     line_color = ACCENTS["transport"]
     ax.text(5, 6.85, "Les flux suivent la physique", ha="center", va="center", fontsize=13.5,
             fontweight="bold", color=TEXT)  # fmt: skip
-    for (a, b), f in zip(lines, flows):
-        (x0, y0), (x1, y1) = nodes[names[a]], nodes[names[b]]
-        ax.add_patch(
-            FancyArrowPatch(
-                (x0, y0),
-                (x1, y1),
-                arrowstyle="-|>",
-                mutation_scale=22,
-                lw=2 + 6 * abs(f) / power,
-                color=line_color,
-                shrinkA=22,
-                shrinkB=22,
-                zorder=2,
+    # Le chemin direct, puis le détour par C.
+    for n, (a, b), f in zip((5, 6, 6), lines, flows):
+        with step(ax, n):
+            (x0, y0), (x1, y1) = nodes[names[a]], nodes[names[b]]
+            ax.add_patch(
+                FancyArrowPatch(
+                    (x0, y0),
+                    (x1, y1),
+                    arrowstyle="-|>",
+                    mutation_scale=22,
+                    lw=2 + 6 * abs(f) / power,
+                    color=line_color,
+                    shrinkA=22,
+                    shrinkB=22,
+                    zorder=2,
+                )
             )
-        )
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        if y0 == y1:
-            dx, dy, ha = 0, 0.5, "center"
-        else:
-            dx, dy, ha = (-0.55, 0, "right") if mx < 5 else (0.55, 0, "left")
-        ax.text(mx + dx, my + dy, f"{abs(f):.0f} MW", ha=ha, va="center", fontsize=12,
-                fontweight="bold", color=_shade(line_color, -0.2))  # fmt: skip
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            if y0 == y1:
+                dx, dy, ha = 0, 0.5, "center"
+            else:
+                dx, dy, ha = (-0.55, 0, "right") if mx < 5 else (0.55, 0, "left")
+            ax.text(mx + dx, my + dy, f"{abs(f):.0f} MW", ha=ha, va="center", fontsize=12,
+                    fontweight="bold", color=_shade(line_color, -0.2))  # fmt: skip
     for name, (x, y) in nodes.items():
         ax.add_patch(Circle((x, y), 0.45, fc="white", ec=TEXT, lw=1.8, zorder=3))
         ax.text(x, y, name, ha="center", va="center", fontsize=13, fontweight="bold",

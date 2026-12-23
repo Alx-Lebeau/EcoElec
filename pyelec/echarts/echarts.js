@@ -7,6 +7,10 @@
 // chaque retour sur la slide pour rejouer l'animation. En mode impression
 // (?print-pdf) ou sous decktape, sans animation.
 //
+// Graphique par étapes (pyelec.echarts.chart, `steps`) : le JSON est une liste d'options.
+// Chaque étape après la première a son fragment reveal vide (.etape-echart) : le nombre
+// de fragments visibles donne l'option affichée. Une étape ne redessine que ce qui change.
+//
 // Fonctions de mise en forme : une chaîne "fn:<nom>" dans l'option est remplacée
 // par la fonction FORMATTERS[<nom>] (le JSON ne transporte pas de fonctions).
 (function () {
@@ -95,6 +99,14 @@
       r.enterFrom = { scaleY: 0 };
       return r;
     },
+    // cadre aux coins arrondis, sans fond, en fondu à l'entrée (mise en évidence)
+    cadre: (params, api) => {
+      const r = FORMATTERS.rectangle(params, api);
+      r.shape.r = 8;
+      r.style = { fill: "none", stroke: api.visual("color"), lineWidth: 4 };
+      r.enterFrom = { style: { opacity: 0 } };
+      return r;
+    },
     // même rectangle, en fondu à l'entrée (aires de rente, de surplus)
     "rectangle-fondu": (params, api) => {
       const r = FORMATTERS.rectangle(params, api);
@@ -154,11 +166,30 @@
   // impression reveal (?print-pdf) ou navigateur piloté (decktape, via puppeteer)
   const printing = () => /print-pdf/.test(window.location.search) || navigator.webdriver === true;
 
+  // Option affichée : la seule, ou celle de l'étape en cours (la dernière à l'impression).
+  function current(el) {
+    const data = JSON.parse(el.querySelector("script[type='application/json']").textContent);
+    if (!Array.isArray(data)) return revive(data);
+    const seen = el.querySelectorAll(".etape-echart.visible").length;
+    return revive(data[printing() ? data.length - 1 : Math.min(seen, data.length - 1)]);
+  }
+
+  // Coupe aussi l'animation propre à chaque série (`core.timing`), qui l'emporte sur le
+  // réglage général : sinon les PDF capturent un graphique en cours de construction.
+  function still(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.animation === true) node.animation = false;
+    Object.values(node).forEach(still);
+  }
+
   function draw(el) {
     let chart = charts.get(el);
-    const option = revive(JSON.parse(el.querySelector("script[type='application/json']").textContent));
-    // option à timeline : {baseOption, options}, l'animation se règle dans baseOption
-    if (printing()) (option.baseOption || option).animation = false;
+    const option = current(el);
+    if (printing()) {
+      // option à timeline : {baseOption, options}, l'animation se règle dans baseOption
+      (option.baseOption || option).animation = false;
+      still(option);
+    }
     if (!chart) {
       chart = echarts.init(el.querySelector(".echart-canvas"), null, {
         renderer: "svg",
@@ -176,6 +207,18 @@
     if (slide) slide.querySelectorAll(".echart").forEach(draw);
   }
 
+  // Étape suivante ou précédente : les séries de même `id` se transforment.
+  function step(event) {
+    const fragments = event.fragments || [event.fragment];
+    fragments
+      .filter((f) => f.classList.contains("etape-echart"))
+      .forEach((f) => {
+        const el = f.closest(".echart");
+        const chart = charts.get(el);
+        if (chart) chart.setOption(current(el), { replaceMerge: ["series"] });
+      });
+  }
+
   function start() {
     const R = window.Reveal;
     if (!R || !R.on) {
@@ -189,6 +232,8 @@
     if (R.isReady()) first();
     else R.on("ready", first);
     R.on("slidechanged", (e) => drawIn(e.currentSlide));
+    R.on("fragmentshown", step);
+    R.on("fragmenthidden", step);
     R.on("resize", () => charts.forEach((c) => c.resize()));
   }
 

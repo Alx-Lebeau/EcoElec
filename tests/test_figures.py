@@ -374,3 +374,42 @@ def test_echarts_mise_en_scene():
         echarts.rent_option(prices, shed, rents, "ccg", play=("rente", "barres")),
     ]
     _check_options(options)
+
+
+def test_echarts_interconnexion_et_stockage():
+    """Options valides, étapes du stockage dans l'ordre question, dispatch, cadres."""
+    from pyelec import echarts, interconnection, storage
+
+    fleet, cases = interconnection.load_fleet(), interconnection.load_cases()
+    _check_options([echarts.two_zone_option(fleet, c) for _, c in cases.iterrows()])
+    isolated = str(echarts.two_zone_option(fleet, cases.loc["isoles"]))
+    assert "flux" not in isolated and "prix : 40 €/MWh" in isolated
+
+    case = storage.load_case("prix-charge")
+    result = storage.dispatch(case)
+    frame = ("prix", 1, 3, 80, 100)
+    options = echarts.storage_option(case, result, (frame,))
+    _check_options([options])
+    names = [{s.get("id") for s in o["series"]} for o in options]
+    assert "prix" not in names[0] and "decharge" not in names[0]  # la question sans la réponse
+    assert "Prix" not in str(options[0]["series"][-1])
+    assert "prix" in names[1] and "cadre-prix-1" in names[2] - names[1]
+    assert echarts.chart(options).count("etape-echart") == 2
+
+
+def test_echarts_exemple_et_schemas_du_court_terme():
+    import pandas as pd
+
+    from pyelec import DATA_DIR, echarts
+
+    fleet = pd.read_csv(DATA_DIR / "exemple" / "merit-order-illustratif.csv")
+    supply = echarts.supply_curve_option(fleet, demand=125)
+    _check_options(
+        [
+            supply,
+            echarts.capacity_option(fleet),
+            echarts.marginal_cost_zoom_option(),
+            echarts.usage_season_option(),
+        ]
+    )
+    assert [125, 80] in [d["value"] for s in supply["series"] for d in s["data"] if "value" in d]

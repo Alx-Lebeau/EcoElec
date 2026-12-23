@@ -77,25 +77,41 @@ def loader_html() -> str:
     )
 
 
+def source_html(source: str, date: str | None = None) -> str:
+    """Mention « Source : …, date » sous une figure."""
+    text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
+    return f'<p class="source-figure">{html.escape(text)}</p>'
+
+
 def chart(
-    option: dict, height: int = 420, source: str | None = None, date: str | None = None
+    option: dict | list[dict],
+    height: int = 420,
+    source: str | None = None,
+    date: str | None = None,
 ) -> str:
     """Bloc HTML brut d'un graphique (à imprimer dans une cellule `output: asis`).
 
     `height` : hauteur en pixels de la slide (1280 × 720). `source`, `date` :
     mention « Source : …, date » sous le graphique (règle du cours).
+
+    `option` : une liste pour un graphique par étapes, une option par étape. La première
+    s'affiche avec la slide, la k-ième avec le fragment `fragment-index=k` (textes de la
+    slide compris). Un `id` commun à deux étapes : la série se transforme.
     """
+    fragments = "".join(
+        f'<span class="fragment etape-echart" data-fragment-index="{k}"></span>'
+        for k in range(1, len(option) if isinstance(option, list) else 0)
+    )
     option = _typography(option)
     parts = ["```{=html}"]
     data = json.dumps(option, ensure_ascii=False, separators=(",", ":"))
     data = data.replace("</", "<\\/")  # pas de fin de balise dans le script
     parts.append(
         f'<div class="echart"><div class="echart-canvas" style="height:{height}px"></div>'
-        f'<script type="application/json">{data}</script></div>'
+        f'<script type="application/json">{data}</script>{fragments}</div>'
     )
     if source:
-        text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
-        parts.append(f'<p class="source-figure">{html.escape(text)}</p>')
+        parts.append(source_html(source, date))
     parts.append("```")
     return "\n".join(parts)
 
@@ -267,7 +283,8 @@ def line(
 def texts(items: list[dict], grid: int = 0, z: int = 10) -> dict:
     """Étiquettes libres. Chaque élément : `x`, `y`, `text`, et facultatifs `color`,
     `size`, `bold`, `pos` (position ECharts autour du point : top, bottom, left,
-    right, inside), `align`, `valign`, `offset` ([dx, dy] en px), `bg` (fond)."""
+    right, inside), `align`, `valign`, `offset` ([dx, dy] en px), `bg` (fond), `rich`
+    (styles des passages « {nom|texte} »)."""
     data = []
     for it in items:
         lab = {
@@ -283,6 +300,8 @@ def texts(items: list[dict], grid: int = 0, z: int = 10) -> dict:
         for key, name in (("align", "align"), ("valign", "verticalAlign"), ("offset", "offset")):
             if key in it:
                 lab[name] = it[key]
+        if "rich" in it:
+            lab["rich"] = it["rich"]
         if "bg" in it:
             lab.update(backgroundColor=it["bg"], padding=[1, 3])
         data.append({"value": [it["x"], it["y"]], "label": lab})

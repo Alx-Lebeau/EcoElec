@@ -318,12 +318,13 @@ def fuel_prices_option(gas: pd.Series, co2: pd.Series, start: str = "2019") -> d
 # Merit order et équilibre
 
 
-def supply_curve_option(fleet: pd.DataFrame, play=True) -> dict:
+def supply_curve_option(fleet: pd.DataFrame, play=True, demand: float | None = None) -> dict:
     """Merit order : filières classées par coût variable croissant, en paliers.
 
     Comme `dispatch.supply_curve`. Infobulle : capacité et coût variable du palier.
     Les paliers entrent un par un, par coût croissant, puis la capacité du parc.
-    `play` : phases animées (`core.stage`) parmi « paliers », « capacite ».
+    `demand` (GW) : demande inélastique, et prix qu'elle fixe.
+    `play` : phases animées (`core.stage`) parmi « paliers », « capacite », « demande ».
     """
     ordered = merit_order(fleet).assign(nom=lambda d: d["filiere"].map(label))
     cap = float(ordered["fin"].iloc[-1])
@@ -339,6 +340,15 @@ def supply_curve_option(fleet: pd.DataFrame, play=True) -> dict:
         "bold": False,
         "size": SIZE_AXIS,
     }
+    equilibrium = []
+    if demand is not None:
+        price = float(ordered.loc[ordered["fin"] >= demand, "cout_variable"].iloc[0])
+        guides = [
+            segment(demand, 0, demand, top, DEMAND, 2.5),
+            segment(0, price, demand, price, TEXT_LIGHT, 1.6, "dotted"),
+        ]
+        name = {"x": demand, "y": top, "text": "demande", "pos": "left", "color": DEMAND}
+        equilibrium = [[segments(guides), texts([name]), marks([[demand, price]])]]
     return _base(
         grid={"left": 74, "right": 20, "top": 16, "bottom": 66},
         xAxis=axis(
@@ -376,6 +386,7 @@ def supply_curve_option(fleet: pd.DataFrame, play=True) -> dict:
                         ],
                         0,
                     ),
+                    ("demande", equilibrium, 0),
                 ],
                 play,
             ),

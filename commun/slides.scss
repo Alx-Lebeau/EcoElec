@@ -236,11 +236,12 @@ $presentation-h2-font-size: 1.3em;
 }
 
 // Schéma du système en pleine largeur, avec un court texte dessous
-// (cellule marquée `#| classes: schema-focus`, texte dans `.sous-schema`).
-.reveal .slides .schema-focus img {
+// (classe `schema-focus` de `pyelec.svg.inline`, texte dans `.sous-schema`).
+.reveal .slides .schema-focus img,
+.reveal .slides .schema-focus svg {
   max-height: 400px;
   width: auto;
-  margin: 0;
+  margin: 0 auto;
 }
 .reveal .slides .schema-focus .quarto-figure,
 .reveal .slides .schema-focus figure,
@@ -255,11 +256,46 @@ $presentation-h2-font-size: 1.3em;
   margin-top: 0.2em;
 }
 // Figure étirée à toute la largeur de la slide (`::: {.figure-large}`).
-.reveal .slides .figure-large img {
+.reveal .slides .figure-large img,
+.reveal .slides .figure-large svg {
   width: 100%;
   height: auto;
   max-height: 510px;
   object-fit: contain;
+}
+
+// Schéma SVG intégré à la page (pyelec.svg.inline) : étapes en fondu et recoloration, à
+// l'arrivée sur la slide. Sans animation à l'impression (`fige`, posée par outils/decks.py).
+.reveal .slides .schema-svg {
+  width: 100%;
+  text-align: center;
+  line-height: 0;
+}
+// `:where` : les hauteurs propres aux classes de mise en page l'emportent.
+.reveal .slides :where(.schema-svg) svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 560px;
+}
+@keyframes etape-svg {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes recolore {
+  from {
+    fill: var(--de-fill);
+    stroke: var(--de-stroke);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not(.fige) .reveal .slides section.present .etape-svg {
+    animation: etape-svg 0.5s ease-out calc((var(--etape) - 0.5) * 0.7s) backwards;
+  }
+  html:not(.fige) .reveal .slides section.present .recolore {
+    animation: recolore 0.9s ease-in-out 0.25s backwards;
+  }
 }
 
 // Graphique ECharts (pyelec.echarts.chart) et mention de source dessous.
@@ -297,8 +333,9 @@ $presentation-h2-font-size: 1.3em;
   font-weight: bold;
 }
 
-// Figure étirée à toute la largeur de sa colonne (cellule `#| classes: figure-colonne`).
-.reveal .slides .figure-colonne img {
+// Figure étirée à toute la largeur de sa colonne (classe `figure-colonne`).
+.reveal .slides .figure-colonne img,
+.reveal .slides .figure-colonne svg {
   width: 100%;
   height: auto;
   max-height: 480px;
@@ -504,15 +541,6 @@ $marques: (
   height: 0.8em;
   margin-right: 0.35em;
   vertical-align: -0.05em;
-}
-// Figures superposées révélées l'une après l'autre (question, puis réponse) : même
-// hauteur, bornée pour laisser la place aux cartes au-dessus.
-.reveal .slides .figure-stockage img {
-  width: 100%;
-  height: auto;
-  max-height: 470px;
-  object-fit: contain;
-  margin: 0;
 }
 // Question et réponses à côté de la figure : texte resserré.
 .reveal .slides .reponses-stockage {

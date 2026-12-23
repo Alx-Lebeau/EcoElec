@@ -36,6 +36,7 @@ from pyelec.dispatch import DEMAND
 from pyelec.palette import color, label
 from pyelec.paths import DATA_DIR
 from pyelec.schema import TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 # Délai entre l'enchère du marché spot (la veille à midi) et la livraison, de la
 # première à la dernière heure du lendemain (heures).
@@ -161,16 +162,17 @@ def market_timeline(ax: plt.Axes, highlight: str = "Spot J-1") -> None:
     ax.set_ylim(-0.55, 1.05)
     ax.axis("off")
     for i, (name, when, role) in enumerate(MARKETS):
-        x = i * (w + gap)
-        c = DEMAND if name == highlight else TEXT_LIGHT
-        ax.add_patch(FancyBboxPatch((x, 0.05), w, 0.95, fc=_shade(c, 0.86), ec=c, lw=2,
-                                    boxstyle="round,pad=0,rounding_size=0.08"))  # fmt: skip
-        ax.text(x + w / 2, 0.8, name, ha="center", va="center", color=_shade(c, -0.35),
-                fontsize=13, fontweight="bold")  # fmt: skip
-        ax.text(x + w / 2, 0.38, role, ha="center", va="center", color=TEXT, fontsize=11.5,
-                linespacing=1.15)  # fmt: skip
-        ax.text(x + w / 2, -0.33, when, ha="center", va="center", color=TEXT_LIGHT,
-                fontsize=11.5)  # fmt: skip
+        with step(ax, i + 1):
+            x = i * (w + gap)
+            c = DEMAND if name == highlight else TEXT_LIGHT
+            ax.add_patch(FancyBboxPatch((x, 0.05), w, 0.95, fc=_shade(c, 0.86), ec=c, lw=2,
+                                        boxstyle="round,pad=0,rounding_size=0.08"))  # fmt: skip
+            ax.text(x + w / 2, 0.8, name, ha="center", va="center", color=_shade(c, -0.35),
+                    fontsize=13, fontweight="bold")  # fmt: skip
+            ax.text(x + w / 2, 0.38, role, ha="center", va="center", color=TEXT, fontsize=11.5,
+                    linespacing=1.15)  # fmt: skip
+            ax.text(x + w / 2, -0.33, when, ha="center", va="center", color=TEXT_LIGHT,
+                    fontsize=11.5)  # fmt: skip
     end = n * (w + gap) - gap + 0.15
     ax.add_patch(FancyArrowPatch((0, -0.1), (end, -0.1), arrowstyle="-|>", mutation_scale=16,
                                  color=TEXT, lw=1.5))  # fmt: skip

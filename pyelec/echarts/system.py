@@ -14,10 +14,37 @@ from pyelec.echarts.core import (
     TEXT_LIGHT,
     _base,
     _title,
+    axis,
     fr,
+    tooltip,
 )
 from pyelec.figures import load_views
 from pyelec.palette import SECTOR_COLORS, SECTOR_LABELS, color, label
+
+# ---------------------------------------------------------------------------
+# Capacités d'un parc
+
+
+def capacity_option(fleet: pd.DataFrame) -> dict:
+    """Capacité par filière (`filiere`, `capacite` en GW), par coût variable croissant."""
+    fleet = fleet.sort_values("cout_variable", kind="stable")
+    bars = [
+        {
+            "value": r.capacite,
+            "itemStyle": {"color": color(r.filiere)},
+            "tip": f"<b>{label(r.filiere)}</b><br>{fr(r.capacite, 1)}{NNBSP}GW"
+            f" à {fr(r.cout_variable)}{NNBSP}€/MWh",
+        }
+        for r in fleet.itertuples()
+    ]
+    return _base(
+        tooltip=tooltip(),
+        grid={"left": 70, "right": 20, "top": 16, "bottom": 40},
+        xAxis=axis("category", split=False, data=[label(f) for f in fleet["filiere"]]),
+        yAxis=axis(name="Capacité (GW)", name_gap=44),
+        series=[{"type": "bar", "barWidth": "70%", "data": bars}],
+    )
+
 
 # ---------------------------------------------------------------------------
 # Mix : capacité et production par filière, frise des années

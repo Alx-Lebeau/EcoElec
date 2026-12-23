@@ -18,7 +18,22 @@ from pyelec.echarts.core import TEXT, _base, line, marks, segment, segments, tex
 from pyelec.schema import _shade
 
 HEIGHT = 440  # hauteur d'un schéma en colonne de slide (55 % de la largeur)
+HEIGHT_WIDE = 330  # hauteur de deux schémas côte à côte sur toute la largeur
 _GRID = {"left": 80, "right": 24, "top": 16, "bottom": 62}
+# Axe de schéma : sans graduations, flèche au bout.
+_AXIS = {
+    "type": "value",
+    "axisTick": {"show": False},
+    "axisLabel": {"show": False},
+    "splitLine": {"show": False},
+    "axisLine": {
+        "show": True,
+        "onZero": False,
+        "symbol": ["none", "arrow"],
+        "symbolSize": [10, 14],
+        "lineStyle": {"color": TEXT, "width": 1.5},
+    },
+}
 
 
 def _points(x, y) -> list:
@@ -90,20 +105,6 @@ def _option(
     `ylabel_x` : position du nom de l'axe des ordonnées (fraction de la largeur).
     """
     xmax, ymax = xmax * 1.08, ymax * 1.08
-    axis = {
-        "type": "value",
-        "min": 0,
-        "axisTick": {"show": False},
-        "axisLabel": {"show": False},
-        "splitLine": {"show": False},
-        "axisLine": {
-            "show": True,
-            "onZero": False,
-            "symbol": ["none", "arrow"],
-            "symbolSize": [10, 14],
-            "lineStyle": {"color": TEXT, "width": 1.5},
-        },
-    }
     names = _texts(
         [
             _text(xmax, 0, xlabel, ha="right", va="top", offset=[0, 30]),
@@ -113,8 +114,8 @@ def _option(
     return _base(
         tooltip={"show": False},
         grid=_GRID,
-        xAxis={**axis, "max": xmax},
-        yAxis={**axis, "max": ymax},
+        xAxis={**_AXIS, "min": 0, "max": xmax},
+        yAxis={**_AXIS, "min": 0, "max": ymax},
         series=[*series, names],
     )
 
@@ -485,5 +486,151 @@ def market_option(voll: bool = False, known: bool = True) -> dict:
             ),
         ],
         "Quantité (MWh)",
+        "€/MWh",
+    )
+
+
+def _staircase(bounds, costs) -> list:
+    """Sommets d'une courbe en paliers : `costs[i]` entre `bounds[i]` et `bounds[i + 1]`."""
+    return _points(np.repeat(bounds, 2)[1:-1], np.repeat(costs, 2))
+
+
+def marginal_cost_zoom_option(window: tuple[float, float] = (0.6, 0.67)) -> dict:
+    """Coût marginal d'un parc de nombreuses unités : continu de loin, puis la loupe sur une
+    fenêtre, où apparaissent les paliers, un par centrale."""
+    bounds, costs = e._units()
+    x0, x1 = window
+    y0, y1 = float(e.marginal_cost(x0)) - 0.02, float(e.marginal_cost(x1)) + 0.02
+    k = np.flatnonzero((bounds[1:] > x0) & (bounds[:-1] < x1))
+    near_b = np.clip(bounds[k[0] : k[-1] + 2], x0, x1)
+    near_c = costs[k[0] : k[-1] + 1]
+    mid = len(k) // 2
+    q = _q(x1, x0, 40)
+    top, near_left = 44, "58%"
+    near_xmax, near_ymax = x0 + (x1 - x0) * 1.08, y0 + (y1 - y0) * 1.08
+    light = {"c": e.TEXT_LIGHT, "width": 1.6, "dash": "dotted"}
+    corners = [(x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)]
+    lens = _guides([segment(*c, width=1.8) for c in corners], 1000)
+    # De la fenêtre au second graphique : arrivée repérée dans le bloc, pas sur un axe
+    for y, end in ((y1, {"y": top}), (y0, {"y": HEIGHT_WIDE - _GRID["bottom"]})):
+        start = segment(x1, y, x1, y, **light)[0]
+        lens["markLine"]["data"].append([start, {"x": near_left, "symbol": "none", **end}])
+
+    def names(grid: int, x, y, xmax, ymax, title: str) -> dict:
+        return texts(
+            [
+                _text(xmax, y, "Production (MWh)", ha="right", va="top", offset=[0, 14]),
+                _text(x, ymax, "€/MWh", ha="left", va="top", offset=[14, 0]),
+                _text(x, ymax, title, ha="left", va="bottom", bold=True, offset=[0, -14]),
+            ],
+            grid=grid,
+        )
+
+    near = {"xAxisIndex": 1, "yAxisIndex": 1}
+    return _base(
+        tooltip={"show": False},
+        grid=[
+            {"left": 30, "right": "56%", "top": top, "bottom": _GRID["bottom"]},
+            {"left": near_left, "right": 24, "top": top, "bottom": _GRID["bottom"]},
+        ],
+        xAxis=[
+            {**_AXIS, "min": 0, "max": e.Q_MAX * 1.08},
+            {**_AXIS, "gridIndex": 1, "min": x0, "max": near_xmax},
+        ],
+        yAxis=[
+            {**_AXIS, "min": 0, "max": e.Y_MAX * 1.08},
+            {**_AXIS, "gridIndex": 1, "min": y0, "max": near_ymax},
+        ],
+        series=[
+            line(_staircase(bounds, costs), e.SUPPLY, width=3, z=4, **timing(0, 900)),
+            lens,
+            {**_curve(q, e.marginal_cost(q), e.TEXT_LIGHT, 1500, dash="dashed"), **near},
+            *(
+                line(
+                    [[near_b[i], c], [near_b[i + 1], c]],
+                    e.SUPPLY,
+                    width=5,
+                    z=5,
+                    grid=1,
+                    **timing(2100 + 150 * i, 300),
+                )
+                for i, c in enumerate(near_c)
+            ),
+            {
+                **_guides(
+                    [
+                        segment(
+                            x0 + (x1 - x0) * 0.38,
+                            y1 - (y1 - y0) * 0.24,
+                            (near_b[mid] + near_b[mid + 1]) / 2,
+                            near_c[mid],
+                            c=e.TEXT_LIGHT,
+                            arrow="fin",
+                        )
+                    ],
+                    2100 + 150 * len(k),
+                ),
+                **near,
+            },
+            {
+                **_texts(
+                    [
+                        _text(
+                            x0 + (x1 - x0) * 0.2,
+                            y1 - (y1 - y0) * 0.2,
+                            "une centrale : coût\nvariable constant",
+                            ha="left",
+                            va="bottom",
+                        )
+                    ],
+                    2100 + 150 * len(k),
+                ),
+                **near,
+            },
+            names(0, 0, 0, e.Q_MAX * 1.08, e.Y_MAX * 1.08, "De loin : une courbe continue"),
+            names(1, x0, y0, near_xmax, near_ymax, "De près : des paliers"),
+        ],
+    )
+
+
+def usage_season_option() -> dict:
+    """Valeur d'usage d'un stock sur une saison stylisée : le prix, le seuil, puis les
+    périodes où l'on produit (prix au-dessus de la valeur d'usage)."""
+    t, price, value = e.season()
+    now, later = e.SUPPLY, e.DEMAND
+    # Périodes de production : de part et d'autre de chaque croisement du prix et du seuil
+    above = price > value
+    cross = [
+        float(
+            np.interp(
+                0, *zip(*sorted(((price[i] - value, t[i]), (price[i + 1] - value, t[i + 1]))))
+            )
+        )
+        for i in np.flatnonzero(above[1:] != above[:-1])
+    ]
+    edges = [*([t[0]] if above[0] else []), *cross, *([t[-1]] if above[-1] else [])]
+    bands = []
+    for n, (a, b) in enumerate(zip(edges[::2], edges[1::2], strict=True)):
+        inside = np.concatenate([[a], t[(t > a) & (t < b)], [b]])
+        curve = np.maximum(np.interp(inside, t, price), value)
+        bands.append(_band(inside, value, curve, _shade(now, 0.55), 1900 + 200 * n, 400))
+    end = 1900 + 200 * len(bands)
+    return _option(
+        [
+            _curve(t, price, TEXT, 0, 1100),
+            _texts([_text(0.86, float(np.interp(0.86, t, price)) + 0.09, "prix")], 900),
+            _guides([segment(0, value, 1, value, c=later, width=3, dash="dashed")], 1300),
+            _ticks([(value, "valeur\nd'usage", "y", later)], 1300),
+            *bands,
+            _texts(
+                [_text(0.2, 0.95, "on produit", color=_shade(now, -0.3), bold=True)],
+                end,
+            ),
+            _texts(
+                [_text(0.5, 0.07, "on garde le stock", color=_shade(later, -0.2), bold=True)],
+                end + 500,
+            ),
+        ],
+        "Temps (une saison)",
         "€/MWh",
     )
