@@ -48,6 +48,8 @@
     echeance: (v) => "J-" + v,
     // graduation numérique (espace fine des milliers)
     milliers: (v) => fr(v, 0),
+    // fréquence du réseau (Hz), au centième
+    frequence: (v) => fr(v, 2),
     // graduation d'axe temporel : initiale du mois (« J », « F »…)
     "mois-initiale": (v) => new Date(v).toLocaleString("fr-FR", { month: "narrow" }).toUpperCase(),
     // graduation d'axe temporel : jour et mois (« 07/07 »)
@@ -63,6 +65,32 @@
         type: "rect",
         shape: { x: Math.min(p0[0], p1[0]), y: Math.min(p0[1], p1[1]), width: Math.abs(p1[0] - p0[0]), height: Math.abs(p1[1] - p0[1]) },
         style: api.style(),
+      };
+    },
+    // rectangle hachuré : data [x0, x1, y0, y1], fond = couleur et opacité de la donnée,
+    // hachures = sa couleur de bordure. Les hachures, fixes dans le repère, apparaissent
+    // à travers le rectangle : il glisse dessus sans les entraîner (animation des étapes).
+    hachures: (params, api) => {
+      const p0 = api.coord([api.value(0), api.value(2)]);
+      const p1 = api.coord([api.value(1), api.value(3)]);
+      const shape = { x: Math.min(p0[0], p1[0]), y: Math.min(p0[1], p1[1]), width: Math.abs(p1[0] - p0[0]), height: Math.abs(p1[1] - p0[1]) };
+      const style = api.style();
+      const area = params.coordSys;
+      const step = 13;
+      const lines = [];
+      for (let x = area.x - area.height; x < area.x + area.width; x += step) {
+        lines.push({
+          type: "line",
+          shape: { x1: x, y1: area.y + area.height, x2: x + area.height, y2: area.y },
+          style: { stroke: style.stroke, lineWidth: 1.3 },
+        });
+      }
+      return {
+        type: "group",
+        children: [
+          { type: "rect", shape, style: { fill: style.fill, opacity: style.opacity } },
+          { type: "group", children: lines, clipPath: { type: "rect", shape } },
+        ],
       };
     },
     // point [température, GW, jj/mm]
@@ -118,9 +146,19 @@
   // impression reveal (?print-pdf) ou navigateur piloté (decktape, via puppeteer)
   const printing = () => /print-pdf/.test(window.location.search) || navigator.webdriver === true;
 
+  // étape d'un graphique en plusieurs temps : nombre de fragments `echart-etape` déjà visibles
+  function step(el, steps) {
+    if (printing()) return steps.length - 1;
+    return el.querySelectorAll(".echart-etape.visible").length;
+  }
+
   function draw(el) {
     let chart = charts.get(el);
-    const option = revive(JSON.parse(el.querySelector("script[type='application/json']").textContent));
+    let option = revive(JSON.parse(el.querySelector("script[type='application/json']").textContent));
+    if (Array.isArray(option)) {
+      el._steps = option;
+      option = option[step(el, option)];
+    }
     // option à timeline : {baseOption, options}, l'animation se règle dans baseOption
     if (printing()) (option.baseOption || option).animation = false;
     if (!chart) {
@@ -154,6 +192,17 @@
     else R.on("ready", first);
     R.on("slidechanged", (e) => drawIn(e.currentSlide));
     R.on("resize", () => charts.forEach((c) => c.resize()));
+    // graphique en plusieurs temps : l'étape suit les fragments, avec transition animée
+    const advance = (e) => {
+      const fragments = e.fragments || [e.fragment];
+      const owners = new Set(fragments.filter((f) => f.classList.contains("echart-etape")).map((f) => f.closest(".echart")));
+      owners.forEach((el) => {
+        const chart = charts.get(el);
+        if (chart && el._steps) chart.setOption(el._steps[step(el, el._steps)]);
+      });
+    };
+    R.on("fragmentshown", advance);
+    R.on("fragmenthidden", advance);
   }
 
   window.EcoElecCharts = { FORMATTERS, charts };

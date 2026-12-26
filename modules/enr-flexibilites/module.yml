@@ -1,3 +1,4 @@
+publie: false                        # masqué de l'accueil (module vide)
 titre: "ENR et flexibilités"
 prerequis: []                        # à définir
 objectifs: []

@@ -9,7 +9,7 @@ import yaml
 from outils import OPTIONS
 from outils.report import Report
 
-MODULE_KEYS = {"titre", "prerequis", "objectifs", "duree", "supplements", "tp"}
+MODULE_KEYS = {"titre", "prerequis", "objectifs", "duree", "supplements", "tp", "publie"}
 # Marques retirées : les signaler plutôt que de les laisser sans effet.
 REMOVED_MARKS = {
     "intuitif": "le contenu non marqué doit tenir seul, sans phrase de liaison réservée"
@@ -34,6 +34,8 @@ class Module:
     extras: dict[str, int | None] = field(default_factory=dict)
     tp: list[str] = field(default_factory=list)
     has_recall: bool = False
+    # False : absent de la liste des modules de l'accueil (fiche, poly et parcours inchangés)
+    published: bool = True
 
     @property
     def is_example(self) -> bool:
@@ -103,6 +105,11 @@ def _load_module(folder: Path, root: Path, report: Report) -> Module | None:
         if not (folder / name).exists():
             report.error(where, f"{name} manquant")
 
+    published = data.get("publie", True)
+    if not isinstance(published, bool):
+        report.error(where, f"publie : true ou false attendu, pas {published!r}")
+        published = True
+
     module = Module(
         id=folder.name,
         path=folder,
@@ -110,6 +117,7 @@ def _load_module(folder: Path, root: Path, report: Report) -> Module | None:
         prerequisites=_as_list(data.get("prerequis"), where, "prerequis", report),
         objectives=_as_list(data.get("objectifs"), where, "objectifs", report),
         tp=_as_list(data.get("tp"), where, "tp", report),
+        published=published,
     )
     slides = folder / "slides.qmd"
     text = slides.read_text(encoding="utf-8") if slides.exists() else ""

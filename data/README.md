@@ -7,7 +7,7 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
 
 - **Le dépôt deviendra public** : n'y verser que des données redistribuables.
   - ODRÉ et éCO2mix (RTE) : Licence Ouverte, redistribuables.
-  - ENTSO-E Transparency : conditions de réutilisation à vérifier avant tout dépôt.
+  - ENTSO-E Transparency : réutilisation confirmée par l'auteur (26 décembre 2026), source à citer.
   - EPEX, EEX : licence commerciale, **jamais** dans le dépôt.
 - Gros volumes : un script de téléchargement plutôt qu'un fichier versionné.
   Les fichiers téléchargés vont dans `data/telechargements/`, ignoré par git.
@@ -265,6 +265,69 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   annuel (32,5 TWh) proche de la production annuelle publiée (32,9 TWh).
 - **Licence** : Licence Ouverte v2.0 (Etalab).
 
+### `production/reponse-meteo-2025.csv`
+
+- **Contenu** : pour chaque heure de 2025 (UTC), production éolienne et solaire de la
+  France (GW), vent à 100 m (m/s) et rayonnement (W/m²) moyens sur le territoire.
+- **Sources** : production, RTE, « Données éCO2mix nationales consolidées et définitives »
+  (ODRÉ). Météo, réanalyse ERA5 du service Copernicus sur le changement climatique.
+- **Traitements** : production de 30 minutes moyennée par heure. Météo lue dans le store
+  du projet EnerCast, qui moyenne la grille ERA5 sur la France.
+  `production/extraire_reponse_meteo.py ANNÉE` régénère le fichier, avec un accès au store.
+- **Précautions** : une seule valeur de vent et de rayonnement pour tout le pays, sans
+  pondération par l'implantation des parcs, d'où une partie de la dispersion. Le parc
+  solaire croît en cours d'année. La production inclut les arrêts volontaires.
+- **Licence** : production, Licence Ouverte v2.0. Météo, licence Copernicus, avec la
+  mention « contient des informations modifiées du service Copernicus sur le changement
+  climatique ».
+
+### `exploitation/panne-golfech-2-annonces.csv`
+
+- **Contenu** : arrêt fortuit du réacteur Golfech 2, le 14 octobre 2026 à 1 h 05. Les douze
+  versions du message d'indisponibilité : publication, fin annoncée, puissance. Heure de Paris.
+- **Source** : EDF, « Indisponibilités des moyens de production de EDF SA » (open data EDF),
+  message 05470_EDF_T_00334186, publié au titre du règlement REMIT.
+- **Traitements** : `exploitation/telecharger_panne.py` régénère le fichier. EDF retire le
+  message trois mois après la fin de l'arrêt : ne pas supprimer le fichier versionné.
+- **Licence** : Licence Ouverte v2.0 (Etalab).
+
+### `exploitation/panne-golfech-2-production.csv`
+
+- **Contenu** : production de Golfech 2 du 1er septembre au 31 octobre 2026 (MW, pas de 15 minutes,
+  heure de Paris).
+- **Source** : ENTSO-E Transparency Platform, production réalisée par groupe (16.1.A).
+- **Traitements** : lue dans le store du projet EnerCast par
+  `exploitation/extraire_production_groupe.py`. Production nulle quand seule la
+  consommation des auxiliaires du groupe est publiée. Heure répétée du 25 octobre gardée une
+  seule fois.
+- **Licence** : conditions d'ENTSO-E, réutilisation confirmée par l'auteur (26 décembre 2026).
+
+### `exploitation/frequence-2026-10-14.csv` et `exploitation/frequence-distribution-2026-10.csv`
+
+- **Contenu** : fréquence du réseau synchrone d'Europe continentale (Hz). Premier fichier :
+  chaque seconde, de 0 h 30 à 1 h 30 (heure de Paris), la nuit de l'arrêt de Golfech 2.
+  Second fichier : octobre 2026, nombre de secondes par classe de 5 mHz (valeur centrale).
+- **Source** : Energy-Charts (Fraunhofer ISE), mesure à Fribourg-en-Brisgau,
+  [API publique](https://api.energy-charts.info/).
+- **Traitements** : `exploitation/telecharger_frequence.py` régénère les deux fichiers.
+- **Limites** : une seule mesure, en Allemagne. La fréquence est la même dans toute la zone à
+  quelques oscillations près, dans les premières secondes d'un incident.
+- **Licence** : CC BY 4.0, mention « Energy-Charts » (conditions générales de l'API).
+
+### `exploitation/erreurs-prevision-2026.csv`
+
+- **Contenu** : prévision de la veille et réalisé en France, de janvier à novembre 2026
+  (GW, moyennes horaires, heure UTC) : consommation, éolien (terrestre et en mer), solaire.
+- **Source** : ENTSO-E Transparency Platform, données publiées par RTE (6.1.A, 6.1.B, 14.1.D,
+  16.1.B&C).
+- **Traitements** : lues dans le store du projet EnerCast par
+  `exploitation/extraire_erreurs_prevision.py`. Jours où la prévision solaire publiée est
+  nulle toute la journée écartés (liste affichée par le script). Année 2025 non retenue :
+  prévision éolienne et solaire décalée d'environ une heure de juillet à décembre.
+- **Limites** : le réalisé tient compte des arrêts volontaires d'éoliennes et de panneaux aux
+  prix négatifs, que la prévision n'anticipe pas toujours. Réalisé récent révisable.
+- **Licence** : conditions d'ENTSO-E, réutilisation confirmée par l'auteur (26 décembre 2026).
+
 ### `exemple/parc-long-terme.csv`
 
 - **Contenu** : options d'investissement du module long terme (TAC, CCG, nucléaire) :
@@ -352,6 +415,79 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   l'échéance, pas une mesure de la qualité des prévisions de RTE. Erreur à J-1 sous
   estimée par rapport aux observations (référence elle-même prévue).
 - **Licence** : CC BY 4.0 (Open-Meteo, données ouvertes du CEPMMT).
+
+### `exploitation/echeances-equilibrage.csv`
+
+- **Contenu** : échéances de la séquence d'équilibrage en France : `jour` (-1 : la veille,
+  0 : le jour de livraison) et `heure` (heure de Paris), ou `avant_livraison_min` (minutes
+  avant le début du quart d'heure livré). Saisie manuelle, consultée le 20 décembre 2026.
+- **Sources** (colonne `source`) :
+  - `rte-services-systeme` : RTE, portail services, [services système
+    fréquence](https://www.services-rte.com/en/learn-more-about-our-services/providing-frequency-ancillary-services.html) ;
+  - `rte-reserve-tertiaire` : RTE, portail services, [appels d'offres de réserve
+    tertiaire](https://www.services-rte.com/en/learn-more-about-our-services/respond-to-the-manual-frequency.html) ;
+  - `rte-regles-0` : RTE, règles de marché, dispositions générales, version du 1er janvier
+    2026 (heure limite d'accès au réseau, délai de neutralisation) ;
+  - `rte-regles-2` : RTE, règles de marché, chapitre 2, version du 1er janvier 2026, article
+    2.J.3.1.1 pour la mFRR. Même délai pour l'aFRR dans le projet de chapitre 4 annexé à la
+    délibération 2024-44 de la CRE ;
+  - `rte-rapport-regles` : RTE, rapport d'accompagnement annexé à la délibération 2024-45 de
+    la CRE (échange avec la plateforme MARI) ;
+  - `nordpool-france` : Nord Pool, *Product specifications, French market area*, 22 janvier
+    2025 ;
+  - `nemo-mccg` : comité des bourses européennes, [webinaire du 22 octobre
+    2026](https://nemo-committee.eu/assets/files/mccg-22nd-october-2026-supporting-document.pdf) :
+    les frontières françaises ne figurent pas parmi celles passées à 30 minutes.
+- **Précautions** : la fenêtre opérationnelle de 1 h 15 suppose les programmes déclarés au
+  quart d'heure, prévus par RTE pour début 2026 ([demande de dérogation de
+  2025](https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250723_2025-198_Derogation_RTE_saisine.pdf)).
+  Mise en service non confirmée par une source de RTE.
+- **Licence** : horaires cités avec leur source.
+
+### `exemple/reserve-parc.csv` et `exemple/reserve-besoin.csv`
+
+- **Contenu** : parc stylisé de l'exemple du coût d'opportunité de la réserve : capacité (GW),
+  coût variable (€/MWh), puissance minimale et part maximale de réserve (% de la capacité) de
+  quatre moyens. Demande et besoin de réserve (GW).
+- **Source** : valeurs choisies pour l'exemple. Parts de réserve dans les fourchettes en 30
+  secondes de `exploitation/capacites-reglage.csv`, puissances minimales de l'AIE (2018).
+- **Usage** : `pyelec.reserves.dispatch_with_reserve`, module équilibrage.
+- **Licence** : CC BY-SA 4.0.
+
+### `exploitation/besoins-reserve.csv` et `exploitation/besoins-mfrr-hiver-2026.csv`
+
+- **Contenu** : premier fichier, besoin de RTE en 2025 par réserve (MW), coût total (M€) et prix
+  moyen (k€/MW sur l'année). Second fichier, besoin cible de mFRR par tranche de 4 heures, du
+  18 novembre 2026 au 31 mars 2027 (MW, hausse et baisse). Saisie manuelle.
+- **Sources** : RTE, [rapport d'équilibrage
+  2026](https://www.services-rte.com/files/live/sites/services-rte/files/pdf/balancing-report-2026.pdf),
+  section 4.2 ; RTE, portail services, [réserve
+  tertiaire](https://www.services-rte.com/en/learn-more-about-our-services/respond-to-the-manual-frequency.html),
+  consulté le 20 décembre 2026. Le rapport donne 1 500 MW pour la mFRR et la RR réunies (24 M€,
+  16 k€/MW) : partage de 1 000 et 500 MW d'après la délibération 2025-224 de la CRE.
+- **Limites** : la cible de l'hiver 2026-2027 n'est pas le volume acheté, RTE y passe
+  progressivement.
+- **Licence** : chiffres cités avec leur source.
+
+### `exploitation/capacites-reglage.csv`
+
+- **Contenu** : capacité de variation par moyen, en % de la puissance nominale : en 30
+  secondes, rampe par minute, puissance minimale, ou bande de réglage secondaire.
+- **Sources** :
+  - variation en 30 secondes et rampe (TAC, CCG, charbon, nucléaire) : AEN, *Nuclear Energy and
+    Renewables*, 2012, tableau ES.1, d'après le JRC (2010). « Jusqu'à 5 % » saisi de 0 à 5 ;
+  - hydraulique de lac (0 à 100 % en 5 minutes) et puissances minimales (valeur basse du parc
+    existant, arrondie) : AIE, *Status of Power System Transformation 2018, Technical Annexes*,
+    tableaux B.1, B.3, B.5, B.7 et B.10 ;
+  - `nucleaire-france` : AEN, *Technical and Economic Aspects of Load Following with Nuclear
+    Power Plants*, 2011, tableau 2.1 (2 % en primaire, 3 % pour le palier N4 ; 3 à 5 % en
+    secondaire) ;
+  - minimum exigé (`pyelec.balancing.REQUIRED`) : RTE, documentation technique de référence,
+    article 5.1.1 (2,5 % en primaire, demi-bande de 4,5 % en secondaire).
+- **Précautions** : fourchettes internationales anciennes, pas les capacités certifiées du parc
+  français, que RTE ne publie pas par filière dans les documents consultés. L'AIE donne des
+  rampes plus faibles pour les centrales à gaz existantes (2 à 4 % par minute pour les CCG).
+- **Licence** : chiffres cités avec leur source.
 
 ### `exploitation/demarrage-centrales.csv`
 

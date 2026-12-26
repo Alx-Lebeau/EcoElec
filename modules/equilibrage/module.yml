@@ -1,0 +1,12 @@
+# Squelette : plan et message de chaque slide. Dans les notes des slides, « À faire » liste
+# les figures et données à produire, « À vérifier » les éléments réglementaires à contrôler.
+titre: "L'équilibrage du système électrique"
+prerequis: [systeme, court-terme]
+objectifs:
+  - Expliquer pourquoi l'équilibre fixé la veille ne suffit pas en temps réel
+  - Distinguer les réserves, et la réservation de capacité de l'activation d'énergie
+  - Calculer le coût d'opportunité d'une réserve et en déduire son prix
+  - Construire une offre d'ajustement et le merit order du gestionnaire de réseau
+  - Relier le prix des écarts aux incitations des responsables d'équilibre
+duree: null                          # minutes de la base, à estimer (module en cours)
+tp: [tp-equilibrage]

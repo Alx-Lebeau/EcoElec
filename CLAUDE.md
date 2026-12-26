@@ -68,6 +68,8 @@ supplements: {approfondissement: 45, formel: 10}   # minutes ajoutées par optio
 tp: [tp-court-terme]          # notebooks modules/<id>/tp/<tp>.ipynb
 ```
 
+- `publie: false` (facultatif) retire le module de la liste de l'accueil : sa fiche, son
+  chapitre du poly et sa place dans les parcours restent. Voir « Modules masqués ».
 - `supplements` est facultatif. Une option sans supplément compte pour 0 si les
   slides n'ont pas la marque correspondante, sinon sa durée est « à estimer ».
 - Un module n'a ni introduction ni conclusion générales : elles appartiennent au
@@ -78,6 +80,27 @@ tp: [tp-court-terme]          # notebooks modules/<id>/tp/<tp>.ipynb
   Tout nouveau chapitre est ajouté à la liste de `_quarto-poly.yml` (`ecoelec verifier` le contrôle).
 - `slides.qmd` ne contient que des slides `##`, sans en-tête YAML : le générateur
   ajoute le titre du module, les objectifs et les options.
+
+### Modules masqués
+
+Modules 8 à 14 de la banque, vides (« à rédiger »), masqués de l'accueil depuis le
+19 décembre 2026. Pour en rétablir un : retirer `publie: false` de son `module.yml`.
+
+| N° | Module | Utilisé par |
+|---|---|---|
+| 8 | `capacite` | 12h (brouillon) |
+| 9 | `reseaux` | 12h (brouillon) |
+| 10 | `nucleaire` | aucun parcours |
+| 11 | `enr-flexibilites` | 12h (brouillon) |
+| 12 | `market-design` | SES-Rennes-2026, séance 4 |
+| 13 | `prospective` | SES-Rennes-2026, séance 4 |
+| 14 | `crise-2022` | 3h (brouillon) |
+
+Le module 6, `sequence-court-terme`, est vide lui aussi mais reste affiché
+(SES-Rennes-2026, séance 2). Le module 7,
+`equilibrage`, est en squelette (plan, notes « À faire » et « À vérifier ») et dans aucun
+parcours. Parcours suivis pour l'instant : SES-Rennes-2026 et
+EEET-2026 ; les brouillons 3h et 12h ne sont pas une priorité.
 
 ## Marques (slides)
 
@@ -230,4 +253,5 @@ logos d'entreprises). Voir `data/README.md`.
 - Quarto ignore les fichiers et dossiers préfixés par `_` (d'où `modules/_exemple/`
   rendu via `decks/modules/exemple/`).
 - PDF local sans LuaTeX complet : `uv run quarto render --profile poly -M pdf-engine:xelatex`.
-- Maths des slides : MathJax depuis un CDN dans le site ; embarqué dans les decks autonomes.
+- Maths des slides : MathJax depuis un CDN dans le site. KaTeX, embarqué, dans les decks autonomes
+  (`_quarto-autonome.yml`) : vérifier qu'une notation nouvelle passe dans les deux.

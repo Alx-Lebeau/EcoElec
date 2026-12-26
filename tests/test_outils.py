@@ -222,3 +222,15 @@ def test_unpublished_track(project: Path):
     rendu = project / "_rendu"
     write_site(rendu, tracks)
     assert not (rendu / "parcours/court").exists()
+
+
+def test_unpublished_module(project: Path):
+    path = project / "modules/suite/module.yml"
+    path.write_text("publie: false\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    report, modules, tracks = check(project)
+    assert report.ok, [str(m) for m in report.messages]
+    generate(project, modules, tracks)
+    data = json.loads((project / OUTPUT / "catalogue.json").read_text(encoding="utf-8"))
+    # Masqué de l'accueil, mais gardé dans le catalogue : les parcours l'affichent
+    assert {m["id"]: m["publie"] for m in data["modules"]} == {"base": True, "suite": False}
+    assert "suite" in [e["id"] for e in data["parcours"][0]["seances"][0]["modules"]]

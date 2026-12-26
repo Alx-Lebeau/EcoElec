@@ -270,6 +270,18 @@ $presentation-h2-font-size: 1.3em;
 .reveal .slides .echart-canvas {
   width: 100%;
 }
+// Fragments invisibles qui pilotent les étapes d'un graphique.
+.reveal .slides .echart-etape {
+  display: none;
+}
+// Légende pas à pas sous un graphique en plusieurs temps.
+.reveal .slides .etapes-reserve {
+  font-size: 0.62em;
+  line-height: 1.3;
+}
+.reveal .slides .etapes-reserve p {
+  margin: 0.15em 0;
+}
 .reveal .slides .source-figure {
   margin: 0.2em 0 0;
   font-size: 0.42em;

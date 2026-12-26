@@ -1,3 +1,4 @@
+publie: false                        # masqué de l'accueil (module vide)
 titre: "Réseaux et TURPE"
 prerequis: []                        # à définir
 objectifs: []

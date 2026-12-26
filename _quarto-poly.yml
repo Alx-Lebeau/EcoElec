@@ -36,6 +36,7 @@ book:
     - modules/long-terme/poly.qmd
     - modules/cas-enr-investissement/poly.qmd
     - modules/sequence-court-terme/poly.qmd
+    - modules/equilibrage/poly.qmd
     - modules/capacite/poly.qmd
     - modules/reseaux/poly.qmd
     - modules/nucleaire/poly.qmd

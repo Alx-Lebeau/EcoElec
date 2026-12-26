@@ -1,3 +1,4 @@
+publie: false                        # masqué de l'accueil (module vide)
 titre: "Prospective du système électrique"
 prerequis: []
 objectifs: []

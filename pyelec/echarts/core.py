@@ -78,20 +78,35 @@ def loader_html() -> str:
 
 
 def chart(
-    option: dict, height: int = 420, source: str | None = None, date: str | None = None
+    option: dict | list[dict],
+    height: int = 420,
+    source: str | None = None,
+    date: str | None = None,
+    first_fragment: int = 1,
 ) -> str:
     """Bloc HTML brut d'un graphique (à imprimer dans une cellule `output: asis`).
 
     `height` : hauteur en pixels de la slide (1280 × 720). `source`, `date` :
     mention « Source : …, date » sous le graphique (règle du cours).
+
+    `option` peut être une liste d'étapes : la première s'affiche avec la slide, chaque
+    suivante à un clic (fragment reveal d'index `first_fragment`, puis +1). Les étapes
+    doivent garder les mêmes séries, dans le même ordre : ECharts anime le passage de l'une
+    à l'autre. À l'impression, la dernière étape.
     """
     option = _typography(option)
     parts = ["```{=html}"]
     data = json.dumps(option, ensure_ascii=False, separators=(",", ":"))
     data = data.replace("</", "<\\/")  # pas de fin de balise dans le script
+    steps = ""
+    if isinstance(option, list):
+        steps = "".join(
+            f'<span class="fragment echart-etape" data-fragment-index="{first_fragment + k}"></span>'
+            for k in range(len(option) - 1)
+        )
     parts.append(
         f'<div class="echart"><div class="echart-canvas" style="height:{height}px"></div>'
-        f'<script type="application/json">{data}</script></div>'
+        f'<script type="application/json">{data}</script>{steps}</div>'
     )
     if source:
         text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
@@ -406,6 +421,19 @@ def boxes(items: list, grid: int = 0, z: int = 1) -> dict:
         "emphasis": {"disabled": True},
         "data": items,
     }
+
+
+def hatch(x0, x1, y0, y1, fill: str, lines: str, opacity: float = 1.0) -> dict:
+    """Rectangle hachuré de (x0, y0) à (x1, y1), pour `hatches` : fond `fill`, traits `lines`."""
+    return {
+        "value": [x0, x1, y0, y1],
+        "itemStyle": {"color": fill, "opacity": opacity, "borderColor": lines},
+    }
+
+
+def hatches(items: list, grid: int = 0, z: int = 2) -> dict:
+    """Rectangles hachurés (`items` : résultats de `hatch`), dessinés par `fn:hachures`."""
+    return {**boxes(items, grid, z), "renderItem": "fn:hachures", "silent": True}
 
 
 def legend(names: list[str], **extra) -> dict:

@@ -1,0 +1,15 @@
+# L'équilibrage du système électrique {#sec-equilibrage}
+
+{{< include /commun/_macros.qmd >}}
+
+::: {.callout-note}
+Chapitre à rédiger. Le plan suit celui des slides.
+:::
+
+## Pourquoi équilibrer ?
+
+## De la séquence réelle à une séquence stylisée
+
+## L'économie des réserves
+
+## Le mécanisme d'ajustement

@@ -20,9 +20,20 @@ Organisation : `core` (bloc HTML, réglages et éléments de dessin communs), pu
 fichier par thème, qui reprend les figures matplotlib du module de même nom
 (`pyelec.dispatch`, `pyelec.investment`, `pyelec.case_study`) : `system` (module
 système), `dispatch` et `horizons` (court terme), `investment` (long terme), `case_study` (étude
-de cas EnR). Les figures matplotlib restent la version statique (poly, TP).
+de cas EnR), `balancing` (équilibrage). Les figures matplotlib restent la version statique (poly, TP).
 """
 
+from pyelec.echarts.balancing import (
+    capabilities_option,
+    fcr_droop_option,
+    forecast_gaps_option,
+    frequency_option,
+    outage_option,
+    reserve_merit_option,
+    reserve_needs_option,
+    reserve_steps_options,
+    weather_response_option,
+)
 from pyelec.echarts.case_study import (
     co2_screening_option,
     residual_duration_option,
@@ -64,14 +75,18 @@ from pyelec.echarts.system import (
 
 __all__ = [
     "annuity_option",
+    "capabilities_option",
     "capture_price_option",
     "chart",
     "chronological_load_option",
     "co2_screening_option",
     "equilibrium_option",
     "exchange_option",
+    "fcr_droop_option",
     "forecast_errors_option",
+    "forecast_gaps_option",
     "fr",
+    "frequency_option",
     "fuel_prices_option",
     "gas_cost_option",
     "lcoe_curves_option",
@@ -81,9 +96,13 @@ __all__ = [
     "loader_html",
     "market_shares_option",
     "mix_option",
+    "outage_option",
     "portfolio_option",
     "price_duration_option",
     "rent_option",
+    "reserve_merit_option",
+    "reserve_needs_option",
+    "reserve_steps_options",
     "residual_duration_option",
     "residual_reading_option",
     "screening_curves_option",
@@ -96,4 +115,5 @@ __all__ = [
     "start_up_option",
     "supply_curve_option",
     "voll_option",
+    "weather_response_option",
 ]

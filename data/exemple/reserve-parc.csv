@@ -1,0 +1,5 @@
+moyen,capacite_gw,cout_variable,puissance_min_pct,reserve_max_pct
+nucleaire,12,30,30,5
+charbon,5,70,20,10
+ccg,10,90,33,10
+tac,3,150,35,30

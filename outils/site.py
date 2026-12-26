@@ -35,6 +35,7 @@ def _module_entry(module: Module, tracks: list[Track]) -> dict:
     return {
         "id": module.id,
         "titre": module.title,
+        "publie": module.published,
         "prerequis": module.prerequisites,
         "objectifs": module.objectives,
         "duree": module.base_duration,

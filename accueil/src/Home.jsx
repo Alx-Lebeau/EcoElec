@@ -91,7 +91,11 @@ function ToolCard({ module }) {
 }
 
 export default function Home({ catalogue }) {
-  const tools = catalogue.modules.filter((m) => m.outil);
+  // Numéros du poly, attribués avant de retirer les modules masqués (`publie: false`)
+  const listed = catalogue.modules
+    .map((module, i) => ({ module, number: i + 1 }))
+    .filter(({ module }) => module.publie);
+  const tools = listed.map(({ module }) => module).filter((m) => m.outil);
   return (
     <main>
       <Hero catalogue={catalogue} />
@@ -120,8 +124,8 @@ export default function Home({ catalogue }) {
           </p>
         </div>
         <div className="grid grid-modules">
-          {catalogue.modules.map((m, i) => (
-            <ModuleCard key={m.id} module={m} number={i + 1} />
+          {listed.map(({ module, number }) => (
+            <ModuleCard key={module.id} module={module} number={number} />
           ))}
         </div>
       </section>
