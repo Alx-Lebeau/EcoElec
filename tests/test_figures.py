@@ -306,3 +306,110 @@ def test_horizons():
     plt.close(fig)
     assert echarts.forecast_errors_option(errors)["series"]
     assert echarts.start_up_option(times)["series"]
+
+
+def test_echarts_schemas_economiques():
+    """Schémas du cadre en ECharts : options valides, mêmes points remarquables que matplotlib."""
+    from pyelec import echarts, economie
+
+    _check_options(
+        [
+            echarts.fixed_and_variable_costs_option(),
+            echarts.short_run_marginal_cost_option(),
+            echarts.long_run_marginal_cost_option(),
+            echarts.marginal_utility_option(),
+            echarts.marginal_utility_option(voll=True),
+            echarts.welfare_option(),
+            *(
+                echarts.optimum_option(voll=v, known=k)
+                for v in (False, True)
+                for k in (False, True)
+            ),
+            *(echarts.market_option(voll=v) for v in (False, True)),
+        ]
+    )
+    q, v = economie.optimum_point()
+    dots = [
+        s["data"][0]["value"]
+        for s in echarts.optimum_option()["series"]
+        if s["type"] == "scatter" and s.get("symbolSize") == 13
+    ]
+    assert dots == [[q, v]]
+    # Courbes déjà vues : dessinées sans animation
+    curves = [s for s in echarts.market_option(known=True)["series"] if s["type"] == "line"]
+    assert all(s.get("animation") is False for s in curves if s.get("data"))
+
+
+def test_echarts_mise_en_scene():
+    """`core.stage` : phases successives, phases non jouées dessinées d'emblée ; options des
+    decks court terme et long terme valides avec et sans animation."""
+    from pyelec import bourse, dispatch, echarts, investment
+    from pyelec.echarts.core import stage
+
+    a, b, c = ({"type": "line"} for _ in range(3))
+    stage([("un", [[a], [b]], 300), ("deux", [[c]], 0)])
+    assert (a["animationDelay"], b["animationDelay"], c["animationDelay"]) == (0, 300, 1100)
+    a, c = {"type": "line"}, {"type": "line", "markLine": {}}
+    stage([("un", [[a]], 0), ("deux", [[c]], 0)], play=("deux",))
+    assert a["animation"] is False and c["markLine"]["animationDelay"] == 0
+    assert c["markLine"]["animation"] is True
+
+    fleet, demand = dispatch.load_fleet(), dispatch.load_demand()
+    assets, clients = bourse.load_portfolio()
+    shed = investment.with_load_shedding(
+        investment.load_options(), investment.load_reliability()["critere_defaillance"]
+    )
+    ldc = investment.duration_curve(investment.load_curve())
+    prices = investment.hourly_prices(shed, investment.load_curve())
+    rents = investment.inframarginal_rents(shed, prices)
+    options = [
+        echarts.supply_curve_option(fleet),
+        echarts.gas_cost_option(dispatch.gas_plant_costs(), play=False),
+        echarts.equilibrium_option(fleet, demand.loc["normale"], surplus=True, play=("surplus",)),
+        echarts.equilibrium_option(fleet, demand.loc["tendue"], play=()),
+        echarts.portfolio_option(assets, clients, answer=True, play=("reponse",)),
+        echarts.screening_curves_option(shed, lower=True, breakeven=True, play=("enveloppe",)),
+        echarts.screening_curves_option(shed, zoom=True),
+        echarts.screening_method_option(shed, ldc, play=("tranches",)),
+        echarts.rent_option(prices, shed, rents, "ccg", play=("rente", "barres")),
+    ]
+    _check_options(options)
+
+
+def test_echarts_interconnexion_et_stockage():
+    """Options valides, étapes du stockage dans l'ordre question, dispatch, cadres."""
+    from pyelec import echarts, interconnection, storage
+
+    fleet, cases = interconnection.load_fleet(), interconnection.load_cases()
+    _check_options([echarts.two_zone_option(fleet, c) for _, c in cases.iterrows()])
+    isolated = str(echarts.two_zone_option(fleet, cases.loc["isoles"]))
+    assert "flux" not in isolated and "prix : 40 €/MWh" in isolated
+
+    case = storage.load_case("prix-charge")
+    result = storage.dispatch(case)
+    frame = ("prix", 1, 3, 80, 100)
+    options = echarts.storage_option(case, result, (frame,))
+    _check_options([options])
+    names = [{s.get("id") for s in o["series"]} for o in options]
+    assert "prix" not in names[0] and "decharge" not in names[0]  # la question sans la réponse
+    assert "Prix" not in str(options[0]["series"][-1])
+    assert "prix" in names[1] and "cadre-prix-1" in names[2] - names[1]
+    assert echarts.chart(options).count("etape-echart") == 2
+
+
+def test_echarts_exemple_et_schemas_du_court_terme():
+    import pandas as pd
+
+    from pyelec import DATA_DIR, echarts
+
+    fleet = pd.read_csv(DATA_DIR / "exemple" / "merit-order-illustratif.csv")
+    supply = echarts.supply_curve_option(fleet, demand=125)
+    _check_options(
+        [
+            supply,
+            echarts.capacity_option(fleet),
+            echarts.marginal_cost_zoom_option(),
+            echarts.usage_season_option(),
+        ]
+    )
+    assert [125, 80] in [d["value"] for s in supply["series"] for d in s["data"] if "value" in d]

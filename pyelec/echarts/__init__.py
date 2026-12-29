@@ -19,7 +19,9 @@ la cellule du premier graphique, que les marques peuvent retirer du deck.
 Organisation : `core` (bloc HTML, réglages et éléments de dessin communs), puis un
 fichier par thème, qui reprend les figures matplotlib du module de même nom
 (`pyelec.dispatch`, `pyelec.investment`, `pyelec.case_study`) : `system` (module
-système), `dispatch` et `horizons` (court terme), `investment` (long terme), `case_study` (étude
+système), `economie` (schémas du cadre d'analyse, animés dans l'ordre du
+raisonnement), `dispatch`, `horizons`,
+`interconnection` et `storage` (court terme), `investment` (long terme), `case_study` (étude
 de cas EnR), `balancing` (équilibrage). Les figures matplotlib restent la version statique (poly, TP).
 """
 
@@ -54,7 +56,19 @@ from pyelec.echarts.dispatch import (
     supply_curve_option,
     voll_option,
 )
+from pyelec.echarts.economie import (
+    fixed_and_variable_costs_option,
+    long_run_marginal_cost_option,
+    marginal_cost_zoom_option,
+    marginal_utility_option,
+    market_option,
+    optimum_option,
+    short_run_marginal_cost_option,
+    usage_season_option,
+    welfare_option,
+)
 from pyelec.echarts.horizons import forecast_errors_option, start_up_option
+from pyelec.echarts.interconnection import two_zone_option
 from pyelec.echarts.investment import (
     annuity_option,
     capture_price_option,
@@ -67,7 +81,9 @@ from pyelec.echarts.investment import (
     screening_curves_option,
     screening_method_option,
 )
+from pyelec.echarts.storage import storage_option
 from pyelec.echarts.system import (
+    capacity_option,
     load_variability_option,
     market_shares_option,
     mix_option,
@@ -77,6 +93,7 @@ from pyelec.echarts.system import (
 __all__ = [
     "annuity_option",
     "capabilities_option",
+    "capacity_option",
     "capture_price_option",
     "chart",
     "chronological_load_option",
@@ -84,6 +101,7 @@ __all__ = [
     "equilibrium_option",
     "exchange_option",
     "fcr_droop_option",
+    "fixed_and_variable_costs_option",
     "forecast_errors_option",
     "forecast_gaps_option",
     "fr",
@@ -95,8 +113,13 @@ __all__ = [
     "load_duration_option",
     "load_variability_option",
     "loader_html",
+    "long_run_marginal_cost_option",
+    "marginal_cost_zoom_option",
+    "marginal_utility_option",
+    "market_option",
     "market_shares_option",
     "mix_option",
+    "optimum_option",
     "outage_option",
     "portfolio_option",
     "position_steps_options",
@@ -110,12 +133,17 @@ __all__ = [
     "screening_curves_option",
     "screening_method_option",
     "sector_donut_option",
+    "short_run_marginal_cost_option",
     "solar_dispatch_option",
     "solar_price_duration_option",
     "solar_profile_option",
     "solar_value_option",
     "start_up_option",
+    "storage_option",
     "supply_curve_option",
+    "two_zone_option",
+    "usage_season_option",
     "voll_option",
     "weather_response_option",
+    "welfare_option",
 ]

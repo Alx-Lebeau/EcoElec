@@ -44,6 +44,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from pyelec.palette import SECTOR_COLORS, SECTOR_LABELS, color, family, label
 from pyelec.paths import DATA_DIR
 from pyelec.schema import ACCENTS, TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 DEMAND = ACCENTS["consommation"]
 CONSUMER = _shade(DEMAND, 0.72)
@@ -211,15 +212,16 @@ def fleet_and_demand(ax: plt.Axes, fleet: pd.DataFrame, demand: float) -> None:
         ax.text(x + w / 2, 0.32, f"{number(row.capacite)} GW", ha="center", va="center",
                 color=TEXT, fontsize=14)  # fmt: skip
     x = right
-    ax.text(x, 1.42, "À servir", ha="left", va="center", color=TEXT, fontsize=13,
-            fontweight="bold")  # fmt: skip
-    ax.add_patch(FancyBboxPatch((x, 0), 1.2, 1, fc=_shade(DEMAND, 0.82), ec=DEMAND, lw=2.5,
-                                boxstyle="round,pad=0,rounding_size=0.06"))  # fmt: skip
-    ax.text(x + 0.6, 0.66, "Demande", ha="center", va="center", color=_shade(DEMAND, -0.3),
-            fontsize=13, fontweight="bold")  # fmt: skip
-    ax.text(x + 0.6, 0.32, f"{number(demand)} GW", ha="center", va="center", color=TEXT,
-            fontsize=14)  # fmt: skip
-    ax.vlines(x - 0.2, -0.07, 1.24, color=TEXT_LIGHT, lw=1.2, ls=":")
+    with step(ax, 1):
+        ax.text(x, 1.42, "À servir", ha="left", va="center", color=TEXT, fontsize=13,
+                fontweight="bold")  # fmt: skip
+        ax.add_patch(FancyBboxPatch((x, 0), 1.2, 1, fc=_shade(DEMAND, 0.82), ec=DEMAND, lw=2.5,
+                                    boxstyle="round,pad=0,rounding_size=0.06"))  # fmt: skip
+        ax.text(x + 0.6, 0.66, "Demande", ha="center", va="center", color=_shade(DEMAND, -0.3),
+                fontsize=13, fontweight="bold")  # fmt: skip
+        ax.text(x + 0.6, 0.32, f"{number(demand)} GW", ha="center", va="center", color=TEXT,
+                fontsize=14)  # fmt: skip
+        ax.vlines(x - 0.2, -0.07, 1.24, color=TEXT_LIGHT, lw=1.2, ls=":")
 
 
 def gas_cost_breakdown(ax: plt.Axes, costs: pd.DataFrame) -> None:
@@ -567,14 +569,25 @@ def gas_plant_flow(ax: plt.Axes, plant: pd.Series, plant_label: str = "CCG") -> 
     y = 2.1
     eta_pci = float(plant["rendement_pci"])
     _node(ax, 1.3, y, 2.6, 1.3, "1 MWh PCS\nde gaz", gas_c, size=12)
-    _node(
-        ax, 5.0, y, 2.8, 2.0, f"{plant_label}\nrendement\n{eta_pci * 100:.0f} % PCI", TEXT, size=12
-    )
-    _node(ax, 8.7, y, 2.6, 1.3, f"{number(eta, 2)} MWh\nd'électricité", elec_c, size=12)
-    _node(ax, 5.0, 4.35, 2.8, 0.75, f"{number(e, 2)} t de CO₂", CO2, size=12)
-    _flow(ax, (2.6, y), (3.6, y), gas_c)
-    _flow(ax, (6.4, y), (7.4, y), elec_c)
-    _flow(ax, (5.0, y + 1.0), (5.0, 3.97), CO2)
-    _flow(ax, (5.0, y - 1.0), (5.0, 0.55), TEXT_LIGHT, lw=1.8)
-    ax.text(5.0, 0.3, f"pertes : {number(1 - eta, 2)} MWh de chaleur", ha="center", va="center",
-            color=TEXT_LIGHT, fontsize=12, style="italic")  # fmt: skip
+    with step(ax, 1):
+        _flow(ax, (2.6, y), (3.6, y), gas_c)
+        _node(
+            ax,
+            5.0,
+            y,
+            2.8,
+            2.0,
+            f"{plant_label}\nrendement\n{eta_pci * 100:.0f} % PCI",
+            TEXT,
+            size=12,
+        )
+    with step(ax, 2):
+        _flow(ax, (6.4, y), (7.4, y), elec_c)
+        _node(ax, 8.7, y, 2.6, 1.3, f"{number(eta, 2)} MWh\nd'électricité", elec_c, size=12)
+    with step(ax, 3):
+        _flow(ax, (5.0, y - 1.0), (5.0, 0.55), TEXT_LIGHT, lw=1.8)
+        ax.text(5.0, 0.3, f"pertes : {number(1 - eta, 2)} MWh de chaleur", ha="center", va="center",
+                color=TEXT_LIGHT, fontsize=12, style="italic")  # fmt: skip
+    with step(ax, 4):
+        _flow(ax, (5.0, y + 1.0), (5.0, 3.97), CO2)
+        _node(ax, 5.0, 4.35, 2.8, 0.75, f"{number(e, 2)} t de CO₂", CO2, size=12)

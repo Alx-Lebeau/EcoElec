@@ -49,6 +49,7 @@ from pyelec.dispatch import gas_plant_costs, number
 from pyelec.palette import color, label
 from pyelec.paths import DATA_DIR
 from pyelec.schema import ACCENTS, TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 HOURS = 8760
 DEMAND = ACCENTS["consommation"]
@@ -713,12 +714,14 @@ def investment_loop(ax: plt.Axes) -> None:
         (5.0, 0.8, "investissement :\nnouvelles centrales"),
         (1.5, 3.0, "prix plus bas,\nrareté plus rare"),
     ]
-    for x, y, text in nodes:
-        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, fc=_shade(accent, 0.82),
-                                    ec=accent, lw=2,
-                                    boxstyle="round,pad=0,rounding_size=0.15"))  # fmt: skip
-        ax.text(x, y, text, ha="center", va="center", color=TEXT, fontsize=12.5,
-                fontweight="bold", linespacing=1.3)  # fmt: skip
+    # Étapes : chaque boîte, puis la flèche vers la suivante, puis l'arrêt.
+    for n, (x, y, text) in enumerate(nodes, 1):
+        with step(ax, n):
+            ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, fc=_shade(accent, 0.82),
+                                        ec=accent, lw=2,
+                                        boxstyle="round,pad=0,rounding_size=0.15"))  # fmt: skip
+            ax.text(x, y, text, ha="center", va="center", color=TEXT, fontsize=12.5,
+                    fontweight="bold", linespacing=1.3)  # fmt: skip
     # Sens horaire, d'un bord de boîte au bord de la suivante.
     (xt, yt, _), (xr, yr, _), (xb, yb, _), (xl, yl, _) = nodes
     arrows = [
@@ -727,9 +730,11 @@ def investment_loop(ax: plt.Axes) -> None:
         ((xb - w / 2, yb), (xl, yl - h / 2)),
         ((xl, yl + h / 2), (xt - w / 2, yt)),
     ]
-    for start, end in arrows:
-        ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=20,
-                                     color=TEXT, lw=2, shrinkA=4, shrinkB=4,
-                                     connectionstyle="arc3,rad=-0.35"))  # fmt: skip
-    ax.text(5.0, 3.0, "jusqu'à\nprofit nul", ha="center", va="center", color=accent,
-            fontsize=14, fontweight="bold")  # fmt: skip
+    for n, (start, end) in enumerate(arrows, 2):
+        with step(ax, n):
+            ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=20,
+                                         color=TEXT, lw=2, shrinkA=4, shrinkB=4,
+                                         connectionstyle="arc3,rad=-0.35"))  # fmt: skip
+    with step(ax, 6):
+        ax.text(5.0, 3.0, "jusqu'à\nprofit nul", ha="center", va="center", color=accent,
+                fontsize=14, fontweight="bold")  # fmt: skip

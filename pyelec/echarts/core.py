@@ -77,6 +77,12 @@ def loader_html() -> str:
     )
 
 
+def source_html(source: str, date: str | None = None) -> str:
+    """Mention « Source : …, date » sous une figure."""
+    text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
+    return f'<p class="source-figure">{html.escape(text)}</p>'
+
+
 def chart(
     option: dict | list[dict],
     height: int = 420,
@@ -89,28 +95,24 @@ def chart(
     `height` : hauteur en pixels de la slide (1280 × 720). `source`, `date` :
     mention « Source : …, date » sous le graphique (règle du cours).
 
-    `option` peut être une liste d'étapes : la première s'affiche avec la slide, chaque
-    suivante à un clic (fragment reveal d'index `first_fragment`, puis +1). Les étapes
-    doivent garder les mêmes séries, dans le même ordre : ECharts anime le passage de l'une
-    à l'autre. À l'impression, la dernière étape.
+    `option` : une liste pour un graphique par étapes, une option par étape. La première
+    s'affiche avec la slide, les suivantes avec les fragments d'index `first_fragment`, puis +1
+    (textes de la slide compris). Un `id` commun à deux étapes : la série se transforme.
     """
+    fragments = "".join(
+        f'<span class="fragment etape-echart" data-fragment-index="{first_fragment + k}"></span>'
+        for k in range(len(option) - 1 if isinstance(option, list) else 0)
+    )
     option = _typography(option)
     parts = ["```{=html}"]
     data = json.dumps(option, ensure_ascii=False, separators=(",", ":"))
     data = data.replace("</", "<\\/")  # pas de fin de balise dans le script
-    steps = ""
-    if isinstance(option, list):
-        steps = "".join(
-            f'<span class="fragment echart-etape" data-fragment-index="{first_fragment + k}"></span>'
-            for k in range(len(option) - 1)
-        )
     parts.append(
         f'<div class="echart"><div class="echart-canvas" style="height:{height}px"></div>'
-        f'<script type="application/json">{data}</script>{steps}</div>'
+        f'<script type="application/json">{data}</script>{fragments}</div>'
     )
     if source:
-        text = f"Source{NBSP}: {source}" + (f", {date}" if date else "")
-        parts.append(f'<p class="source-figure">{html.escape(text)}</p>')
+        parts.append(source_html(source, date))
     parts.append("```")
     return "\n".join(parts)
 
@@ -282,7 +284,8 @@ def line(
 def texts(items: list[dict], grid: int = 0, z: int = 10) -> dict:
     """Étiquettes libres. Chaque élément : `x`, `y`, `text`, et facultatifs `color`,
     `size`, `bold`, `pos` (position ECharts autour du point : top, bottom, left,
-    right, inside), `align`, `valign`, `offset` ([dx, dy] en px), `bg` (fond)."""
+    right, inside), `align`, `valign`, `offset` ([dx, dy] en px), `bg` (fond), `rich`
+    (styles des passages « {nom|texte} »)."""
     data = []
     for it in items:
         lab = {
@@ -298,6 +301,8 @@ def texts(items: list[dict], grid: int = 0, z: int = 10) -> dict:
         for key, name in (("align", "align"), ("valign", "verticalAlign"), ("offset", "offset")):
             if key in it:
                 lab[name] = it[key]
+        if "rich" in it:
+            lab["rich"] = it["rich"]
         if "bg" in it:
             lab.update(backgroundColor=it["bg"], padding=[1, 3])
         data.append({"value": [it["x"], it["y"]], "label": lab})
@@ -406,15 +411,16 @@ def box(x0, x1, y0, y1, c: str, opacity: float = 1.0, tip: str | None = None) ->
     return item
 
 
-def boxes(items: list, grid: int = 0, z: int = 1) -> dict:
+def boxes(items: list, grid: int = 0, z: int = 1, enter: str | None = None) -> dict:
     """Rectangles pleins (`items` : résultats de `box`), dessinés par `fn:rectangle`.
 
-    Infobulle au survol des rectangles qui ont un `tip`.
+    Infobulle au survol des rectangles qui ont un `tip`. `enter` : entrée animée,
+    « monte » (depuis la base du rectangle) ou « fondu ».
     """
     return {
         "type": "custom",
         **_on(grid),
-        "renderItem": "fn:rectangle",
+        "renderItem": f"fn:rectangle-{enter}" if enter else "fn:rectangle",
         "encode": {"x": [0, 1], "y": [2, 3]},
         "z": z,
         "silent": not any("tip" in it for it in items),
@@ -450,3 +456,46 @@ def legend(names: list[str], **extra) -> dict:
         **extra,
     }
     return {k: v for k, v in style.items() if v is not None}  # None : position retirée
+
+
+# ---------------------------------------------------------------------------
+# Mise en scène : un graphique qui se construit dans l'ordre du raisonnement
+
+
+def timing(delay: int | None, duration: int = 800) -> dict:
+    """Animation d'entrée d'une série : début `delay` (ms) ; None, dessinée d'emblée."""
+    if delay is None:
+        return {"animation": False}
+    return {
+        "animation": True,  # `segments` coupe l'animation de ses traits par défaut
+        "animationDelay": delay,
+        "animationDuration": duration,
+        "animationEasing": "cubicOut",
+    }
+
+
+def animate(series: dict, delay: int | None, duration: int = 800) -> dict:
+    """Règle l'entrée d'une série (traits de `segments` compris) ; renvoie la série."""
+    target = series.get("markLine", series)
+    target.update(timing(delay, duration))
+    return series
+
+
+def stage(phases: list, play=True) -> list[dict]:
+    """Séries d'un graphique, phase par phase.
+
+    `phases` : (nom, groupes, pas) ; un groupe est une liste de séries qui entrent
+    ensemble, les groupes d'une phase se suivent à `pas` ms d'écart (paliers l'un
+    après l'autre), la phase suivante commence ensuite. `play` : noms des phases à
+    animer (True : toutes). Les autres phases sont dessinées d'emblée : ce qu'une
+    slide précédente montrait déjà ne se rejoue pas. Sans animation à l'impression.
+    """
+    out, t = [], 0
+    for name, groups, step in phases:
+        on = play is True or name in play
+        for i, group in enumerate(groups):
+            for s in group:
+                out.append(animate(s, t + i * step if on else None))
+        if on and groups:
+            t += (len(groups) - 1) * step + 800
+    return out

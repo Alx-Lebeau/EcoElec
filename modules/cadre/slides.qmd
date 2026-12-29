@@ -9,21 +9,14 @@
 ## Coûts fixes et coûts variables {partie="Coûts et valeurs"}
 
 ```{python}
-import matplotlib.pyplot as plt
-
-from pyelec import economie, style
-
-style.use()
-style.use_svg()
+from pyelec import echarts
 ```
 
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.fixed_and_variable_costs(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.fixed_and_variable_costs_option(), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -81,10 +74,8 @@ le long terme.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.short_run_marginal_cost(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.short_run_marginal_cost_option(), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -123,10 +114,8 @@ conditions du premier ordre).
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.long_run_marginal_cost(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.long_run_marginal_cost_option(), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -170,10 +159,8 @@ ne pas développer ici.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.marginal_utility(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.marginal_utility_option(), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -213,10 +200,8 @@ décrite dans le module court terme.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.welfare(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.welfare_option(), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -250,10 +235,8 @@ met en œuvre.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.optimum(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.optimum_option(known=True), height=440))
 ```
 :::
 ::: {.column width="45%"}
@@ -328,10 +311,8 @@ décisions dispersées, coordonnées par les prix.
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
-fig, ax = plt.subplots(figsize=economie.FIGSIZE)
-economie.market(ax)
-plt.show()
+#| output: asis
+print(echarts.chart(echarts.market_option(known=True), height=440))
 ```
 :::
 ::: {.column width="45%"}

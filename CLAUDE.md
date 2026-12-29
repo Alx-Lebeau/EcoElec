@@ -174,10 +174,17 @@ parcours, une page des séances avec les chapitres du poly à lire.
   Python, cellule `output: asis`, `source` et `date` passées à `chart`). Un fichier par thème
   dans `pyelec/echarts/`, à côté du socle commun (`core.py` : axes, courbes, étiquettes,
   rectangles) : la version ECharts d'une figure y reprend les calculs de sa version
-  matplotlib, qui reste la version statique (poly, TP). Schémas et figures stylisées sans
-  données : matplotlib en SVG, texte vectorisé en Source Sans 3 (`style.use_svg()` après
-  `style.use()` dans chaque `slides.qmd` qui en contient). `ecoelec generer` charge ECharts
-  dans les decks qui en ont besoin.
+  matplotlib, qui reste la version statique (poly, TP). Graphique révélé par étapes avec les
+  fragments de la slide : liste d'options passée à `chart`. Schémas sans données : dessinés
+  en matplotlib et intégrés à la page par `pyelec.svg.inline` (cellule `output: asis`,
+  description `alt` obligatoire), avec étapes en fondu (`svg.step`, `svg.reveal`) et
+  recoloration (`before`) quand elles suivent le raisonnement. Aucune image (PNG, SVG
+  externe, `plt.show()`) dans un `slides.qmd`, sauf dans `equilibrage`, dont 7 figures restent
+  à convertir (`style.use_svg()`, à supprimer ensuite). Les courbes
+  économiques stylisées (coûts, utilité, surplus, optimum, équilibre, `pyelec/echarts/economie.py`)
+  sont aussi en ECharts, pour se construire dans l'ordre du raisonnement. Une slide n'anime que ce
+  qu'elle ajoute (`known=True` : courbes déjà vues dessinées d'emblée). `ecoelec generer`
+  charge ECharts dans les decks qui en ont besoin.
 - Code réutilisé d'un module à l'autre : dans `pyelec`, pas copié dans les documents.
 - Optimisation : PuLP avec HiGHS.
 - `uv run ruff check . && uv run ruff format .` avant de valider.

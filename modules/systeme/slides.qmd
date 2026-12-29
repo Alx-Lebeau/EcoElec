@@ -1,22 +1,30 @@
 ## Que voit-on ? {partie="Système physique"}
 
 ```{python}
-#| fig-align: center
+#| output: asis
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from pyelec import DATA_DIR, echarts, style
+from pyelec import DATA_DIR, echarts, svg
 from pyelec.lois import physical_laws
 from pyelec.organisation import ACTOR_COLORS, market_chain_html, two_circuits
 from pyelec.organisation import new_figure as new_orga_figure
 from pyelec.schema import ACCENTS, grid_diagram, new_figure
 
-style.use()
-style.use_svg()
+
+def schema_colore(alt, couleurs):
+    """Schéma recoloré par `couleurs`, depuis ses couleurs d'origine."""
+    figures = []
+    for highlight in (couleurs, None):
+        fig, ax = new_figure()
+        grid_diagram(ax, labels=True, highlight=highlight)
+        figures.append(fig)
+    print(svg.inline(figures[0], alt, "schema-focus", before=figures[1]))
+
 
 fig, ax = new_figure()
 grid_diagram(ax)
-plt.show()
+print(svg.inline(fig, "Schéma d'un système électrique, sans légende"))
 ```
 
 ::: {.notes}
@@ -32,10 +40,11 @@ Laisser le public décrire le schéma avant toute explication. Questions possibl
 ## Un système physique
 
 ```{python}
-#| fig-align: center
+#| output: asis
 fig, ax = new_figure()
 grid_diagram(ax, labels=True)
-plt.show()
+svg.reveal(ax.texts, 1)
+print(svg.inline(fig, "Le même schéma, niveaux de tension et éléments nommés"))
 ```
 
 ::: {.notes}
@@ -50,9 +59,10 @@ Trois composantes, de l'amont à l'aval, détaillées dans les slides suivantes 
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 fig = plt.figure(figsize=(10, 3.4))
 physical_laws(fig)
-plt.show()
+print(svg.inline(fig, "Équilibre des injections et des soutirages, répartition des flux"))
 ```
 :::
 
@@ -88,11 +98,8 @@ voisins (congestion, couplage des marchés).
 ## La production : des filières différentes
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
-grid_diagram(ax, labels=True, highlight={"production": None})
-plt.show()
+#| output: asis
+schema_colore("Production mise en évidence", {"production": None})
 ```
 
 :::: {.columns .sous-schema}
@@ -192,18 +199,14 @@ contraintes de fonctionnement du nucléaire.
 ## Production centralisée et décentralisée {.approfondissement}
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
-grid_diagram(
-    ax,
-    labels=True,
-    highlight={
+#| output: asis
+schema_colore(
+    "Production centralisée et décentralisée",
+    {
         "production-centralisee": ACCENTS["transport"],
         "production-decentralisee": ACCENTS["distribution"],
     },
 )
-plt.show()
 ```
 
 :::: {.columns .sous-schema}
@@ -235,15 +238,11 @@ Le troisième sens reviendra avec la libéralisation.
 ## Le réseau : transport et distribution
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
-grid_diagram(
-    ax,
-    labels=True,
-    highlight={"transport": ACCENTS["transport"], "distribution": ACCENTS["distribution"]},
+#| output: asis
+schema_colore(
+    "Réseaux de transport et de distribution",
+    {"transport": ACCENTS["transport"], "distribution": ACCENTS["distribution"]},
 )
-plt.show()
 ```
 
 :::: {.columns .sous-schema}
@@ -294,11 +293,11 @@ $$
 ## La consommation : des consommateurs à tous les niveaux
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
-grid_diagram(ax, labels=True, highlight={"consommation": ACCENTS["consommation"]})
-plt.show()
+#| output: asis
+schema_colore(
+    "Consommateurs à tous les niveaux de tension",
+    {"consommation": ACCENTS["consommation"]},
+)
 ```
 
 :::: {.columns .sous-schema}
@@ -395,17 +394,13 @@ consommation résidentielle et tertiaire.
 ## Avant la libéralisation : un monopole intégré {partie="Organisation"}
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
+#| output: asis
 integre = ACCENTS["integre"]
-grid_diagram(
-    ax,
-    labels=True,
-    highlight={"production": integre, "transport": integre, "distribution": integre,
-               "consommation": None},
+schema_colore(
+    "Monopole intégré, de la production aux réseaux",
+    {"production": integre, "transport": integre, "distribution": integre,
+     "consommation": None},
 )
-plt.show()
 ```
 
 ::: {.sous-schema}
@@ -425,20 +420,16 @@ Question au public : quels avantages, quels inconvénients ?
 ## Après la libéralisation : concurrence et monopoles régulés
 
 ```{python}
-#| fig-align: center
-#| classes: schema-focus
-fig, ax = new_figure()
-grid_diagram(
-    ax,
-    labels=True,
-    highlight={
+#| output: asis
+schema_colore(
+    "Activités en concurrence et réseaux régulés",
+    {
         "production": ACCENTS["production"],
         "transport": ACCENTS["transport"],
         "distribution": ACCENTS["distribution"],
         "consommation": ACCENTS["consommation"],
     },
 )
-plt.show()
 ```
 
 
@@ -468,9 +459,10 @@ sont traités dans le module sur le market design.
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 fig, ax = new_orga_figure(10, 5.625)
 two_circuits(ax)
-plt.show()
+print(svg.inline(fig, "Circuit physique et circuit contractuel, des producteurs aux consommateurs"))
 ```
 :::
 

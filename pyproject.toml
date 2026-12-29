@@ -16,7 +16,6 @@ dependencies = [
     "numpy>=2.0",
     "pandas>=2.2",
     "matplotlib>=3.9",
-    "plotly>=6.0",
     "pulp>=3.0",
     "highspy>=1.8",
     # Lecture des modules et des parcours

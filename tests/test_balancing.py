@@ -136,7 +136,7 @@ def test_animation_du_remplissage():
     }
     assert len(shapes) == 1
     html = echarts.chart(options)
-    assert html.count("echart-etape") == len(steps) - 1
+    assert html.count("etape-echart") == len(steps) - 1
     json.dumps(options)
 
 

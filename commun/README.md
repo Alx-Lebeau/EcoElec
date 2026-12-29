@@ -41,14 +41,15 @@ Classes définies dans `slides.scss`, à utiliser dans les `slides.qmd` :
 
 | Classe | Usage |
 |---|---|
-| `#| classes: schema-focus` | cellule du schéma `pyelec.schema` recoloré : il reste collé sous le titre, à la même place d'une slide à l'autre |
+| `schema-focus` | classe passée à `pyelec.svg.inline` pour le schéma `pyelec.schema` recoloré : il reste collé sous le titre, à la même place d'une slide à l'autre |
 | `.sous-schema` | texte court sous un schéma ou une figure (taille réduite) |
 | `.figure-large` | figure étirée à toute la largeur, hauteur plafonnée |
-| `#| classes: figure-colonne` | figure étirée à toute la largeur de sa colonne (graphique à côté d'un texte) |
+| `figure-colonne` | classe passée à `pyelec.svg.inline` : figure étirée à toute la largeur de sa colonne (graphique à côté d'un texte) |
 | `.attention` | mise en garde compacte (icône ⚠) |
 | `table.carnet` | carnet d'ordres achat et vente, produit par `pyelec.bourse.order_book_html` (cellule `output: asis`) |
 | `.sigles` | cartouche de rappel des sigles, coin supérieur droit (liste, placée en fin de slide) |
 | `.a-retenir` | liste numérotée de la slide « À retenir » qui clôt chaque module |
+| `.schema-svg`, `.etape-svg`, `.recolore` | schéma SVG intégré à la page et ses animations, produits par `pyelec.svg.inline` (cellule `output: asis`) |
 | `.echart`, `.source-figure` | graphique ECharts et mention de source, produits par `pyelec.echarts.chart` (cellule `output: asis`) |
 | `.chaine` | chaîne contractuelle en HTML, produite par `pyelec.organisation.market_chain_html` |
 | `.transport`, `.distribution`, `.concurrence` | titre en gras coloré comme `pyelec.schema.ACCENTS` |
@@ -116,7 +117,8 @@ uvx --from 'fonttools[woff]' pyftsubset SourceSans3[wght].ttf --flavor=woff2 \
   --unicodes="U+0000-00FF,U+0131,U+0152-0153,U+0178,U+02C6,U+02DA,U+02DC,U+0300-0308,U+0391-03C9,U+2000-206F,U+2070-209F,U+20AC,U+2122,U+2190-2199,U+2200-22FF,U+FEFF,U+FFFD"
 ```
 
-Figures SVG des slides (`pyelec.style.use_svg`) : matplotlib ne lit ni le WOFF2 ni une
+Schémas SVG des slides (`pyelec.svg`) : la page affiche leur texte avec sa propre police,
+matplotlib la lit seulement pour mesurer les textes. Il ne lit ni le WOFF2 ni une
 police variable. `source-sans-3-regular.ttf` et `source-sans-3-gras.ttf` sont des instances
 statiques (graisses 400 et 700) de `source-sans-3.woff2`, produites avec
 `fontTools.varLib.instancer` (`instantiateVariableFont(..., {"wght": 400}, static=True)`,

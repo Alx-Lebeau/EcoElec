@@ -7,23 +7,24 @@ Slide visible seulement quand le module `systeme` ne précède pas ce module dan
 
 ## Une courbe d'offre
 
+::: {#fig-offre-exemple}
 ```{python}
-#| label: fig-offre-exemple
-#| fig-cap: "Courbe d'offre d'un système illustratif"
-import matplotlib.pyplot as plt
+#| output: asis
 import pandas as pd
 
-from pyelec import DATA_DIR, style
-from pyelec.figures import merit_order
+from pyelec import DATA_DIR, dispatch, echarts
 
-style.use()
-style.use_svg()
 parc = pd.read_csv(DATA_DIR / "exemple" / "merit-order-illustratif.csv")
-fig, ax = plt.subplots()
-prix = merit_order(ax, parc, demand=125)
-style.add_source(fig, "valeurs illustratives du TP 01", "2024")
-plt.show()
+demande = 125
+prix = dispatch.merit_order(parc).query("fin >= @demande")["cout_variable"].iloc[0]
+print(echarts.chart(
+    echarts.supply_curve_option(parc, demand=demande),
+    height=430, source="valeurs illustratives du TP 01", date="2024",
+))
 ```
+
+Courbe d'offre d'un système illustratif
+:::
 
 ::: {.notes}
 Les notes de l'orateur ne sont pas marquées : elles accompagnent la slide dans toutes les versions.
@@ -58,18 +59,6 @@ $$ {#eq-eod-exemple}
 ## Une figure interactive {.approfondissement}
 
 ```{python}
-import plotly.express as px
-
-from pyelec import color, label
-
-fig = px.bar(
-    parc.sort_values("cout_variable").assign(filiere=lambda d: d["filiere"].map(label)),
-    x="filiere",
-    y="capacite",
-    color="filiere",
-    color_discrete_map={label(f): color(f) for f in parc["filiere"]},
-    labels={"filiere": "Filière", "capacite": "Capacité (GW)"},
-)
-fig.update_layout(showlegend=False, height=420)
-fig.show()
+#| output: asis
+print(echarts.chart(echarts.capacity_option(parc), height=430))
 ```
