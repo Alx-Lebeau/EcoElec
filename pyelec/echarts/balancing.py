@@ -641,6 +641,91 @@ def reserve_steps_options(
     return options
 
 
+def position_steps_options(plant: pd.Series, steps: list[dict], direction: str) -> list[dict]:
+    """Une centrale se met en position d'offrir de la réserve (`reserves.position_steps`).
+
+    Colonne : production (pleine) dans la capacité (pâle), entre puissances minimale et
+    maximale. Flèche à droite : la capacité constructive, de longueur fixe, rouge quand elle
+    sort des limites. Accolade à gauche : l'énergie qui coûte, avec son montant. Même
+    structure à chaque étape, pour l'animation.
+    """
+    top, floor = float(plant["puissance_max_mw"]), float(plant["puissance_min_mw"])
+    r, up = float(plant["constructive_mw"]), direction == "hausse"
+    c = color("ccg")
+    left, right, arrow_x, brace_x = 0.25, 0.47, 0.51, 0.21
+    limits = [
+        segment(left - 0.02, top, 0.99, top, TEXT_LIGHT, 1.5, "dashed"),
+        segment(left - 0.02, floor, 0.99, floor, TEXT_LIGHT, 1.5, "dashed"),
+    ]
+    limit_names = [
+        {"x": 0.99, "y": y, "text": text, "pos": pos, "align": "right", "size": 15, "bold": False,
+         "color": TEXT_LIGHT, "distance": 3}
+        for y, text, pos in (
+            (top, "puissance maximale", "bottom" if up else "top"),
+            (floor, "puissance minimale", "bottom" if up else "top"),
+        )
+    ]  # fmt: skip
+
+    def hide(item: list[dict], hidden: bool) -> list[dict]:
+        if hidden:  # trait vide, gardé pour la structure
+            item[0]["lineStyle"]["opacity"] = 0
+            item[0]["symbol"] = item[1]["symbol"] = "none"
+        return item
+
+    options = []
+    for s in steps:
+        p, target, ready = float(s["power"]), s["target"], s["feasible"]
+        end = p if target is None else float(target)
+        held = r if ready else 0.0
+        band = (
+            hatch(left, right, p, p + held, c, c, 0)
+            if up
+            else hatch(left, right, p - held, p, c, _shade(c, -0.4))
+        )
+        text = ""
+        if target is not None:
+            sign = "+" if up else "−"
+            text = f"{sign} {fr(r)} MW\n" + ("de réserve" if ready else "impossible")
+        low, high = (p, p + r) if up else (0.0, p)  # énergie retenue, ou produite à perte
+        paid = s["cost"] is not None
+        solid = p - held if not up else p  # production hors bande hachurée
+        options.append(
+            _base(
+                animation=True,
+                animationDurationUpdate=900,
+                grid={"left": 62, "right": 8, "top": 10, "bottom": 12},
+                xAxis=axis(min=0, max=1, labels=False, split=False),
+                yAxis=axis(min=0, max=540, interval=100, name="MW", name_gap=42),
+                series=[
+                    boxes([box(left, right, 0, top, c, 0.22), box(left, right, 0, p, c)]),
+                    hatches([band]),
+                    segments(limits, z=5),
+                    texts(limit_names),
+                    segments(
+                        [hide(segment(arrow_x, p, arrow_x, end, TEXT if ready else ALERT, 3,
+                                      arrow="fin"), target is None)],
+                        z=8,
+                    ),
+                    texts([
+                        {"x": arrow_x, "y": (p + end) / 2, "text": text, "pos": "right", "size": 16,
+                         "color": TEXT if ready else ALERT, "distance": 9, "bg": "#fff" if text else "transparent"},
+                        {"x": (left + right) / 2, "y": solid / 2, "text": f"{fr(p)} MW" if p else "",
+                         "color": "#fff", "size": 17},
+                        {"x": (left + right) / 2, "y": top / 2, "text": "" if p else "à l'arrêt",
+                         "color": TEXT_LIGHT, "size": 17},
+                    ]),
+                    segments([hide(segment(brace_x, low, brace_x, high, CAPACITY, 5), not paid)], z=7),
+                    texts([
+                        {"x": brace_x, "y": (low + high) / 2, "pos": "left", "size": 17,
+                         "color": "#b45309", "distance": 8, "bg": "#fff" if paid else "transparent",
+                         "text": f"− {fr(s['cost'])} €\npar heure" if paid else ""},
+                    ]),
+                ],
+            )
+        )  # fmt: skip
+    return options
+
+
 def fcr_droop_option() -> dict:
     """Loi de réglage primaire : part de la réserve activée selon l'écart de fréquence.
 

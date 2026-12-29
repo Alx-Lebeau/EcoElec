@@ -4,6 +4,7 @@
 - `deviation_quantile` : règle statistique, couvrir presque tous les écarts constatés.
 
 Exemple stylisé du coût d'opportunité : `load_example`, `dispatch_with_reserve`.
+Position d'une seule centrale, à la hausse et à la baisse : `load_plant`, `position_steps`.
 """
 
 import highspy
@@ -157,4 +158,40 @@ def allocation_steps(fleet: pd.DataFrame, demand: float, reserve: float) -> list
         result.loc[unit, "reserve_gw"] = r
         filled += r
         steps.append({"result": result.copy(), "unit": unit, "filled": filled})
+    return steps
+
+
+def load_plant() -> pd.Series:
+    """Centrale stylisée qui se met en position d'offrir de la réserve.
+
+    Colonnes du fichier, plus `constructive_mw` : capacité constructive, rampe multipliée par
+    le délai, dans la limite de la plage entre puissances minimale et maximale.
+    """
+    plant = pd.read_csv(DATA_DIR / "exemple" / "reserve-centrale.csv").iloc[0].astype(float)
+    ramp = plant["rampe_pct_min"] / 100 * plant["puissance_max_mw"] * plant["delai_min"]
+    room = plant["puissance_max_mw"] - plant["puissance_min_mw"]
+    return pd.concat([plant, pd.Series({"constructive_mw": min(ramp, room)})])
+
+
+def position_steps(plant: pd.Series, direction: str) -> list[dict]:
+    """Se mettre en position d'offrir de la réserve, en quatre temps.
+
+    `direction` : « hausse » (centrale rentable, au maximum sans réserve) ou « baisse »
+    (centrale trop chère, à l'arrêt sans réserve). Chaque étape : `power` (MW produits),
+    `target` (MW atteints si toute la capacité constructive est activée, None si elle n'est pas
+    montrée), `feasible` (cible entre puissances minimale et maximale) et `cost` (€ pour une
+    heure, None avant la dernière étape).
+    """
+    top, floor, r = (plant[k] for k in ("puissance_max_mw", "puissance_min_mw", "constructive_mw"))
+    if direction == "hausse":
+        start, blocked, ready, sign = top, top, top - r, 1
+        cost = (plant["prix_spot"] - plant["cout_rentable"]) * (top - ready)
+    else:
+        start, blocked, ready, sign = 0.0, floor, floor + r, -1
+        cost = (plant["cout_cher"] - plant["prix_spot"]) * ready
+    steps = [{"power": start, "target": None, "feasible": False, "cost": None}]
+    for power, shown in ((blocked, None), (ready, None), (ready, cost)):
+        target = power + sign * r
+        steps.append({"power": power, "target": target, "feasible": floor <= target <= top,
+                      "cost": shown})  # fmt: skip
     return steps

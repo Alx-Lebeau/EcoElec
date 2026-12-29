@@ -454,6 +454,16 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
 - **Usage** : `pyelec.reserves.dispatch_with_reserve`, module équilibrage.
 - **Licence** : CC BY-SA 4.0.
 
+### `exemple/reserve-centrale.csv`
+
+- **Contenu** : centrale stylisée qui se met en position d'offrir de la réserve : puissances
+  maximale et minimale (MW), rampe (% de la puissance maximale par minute), délai (minutes),
+  coût variable quand elle est rentable et quand elle est trop chère, prix spot (€/MWh).
+- **Source** : valeurs choisies pour l'exemple. Rampe et puissance minimale (arrondie) d'un cycle
+  combiné, d'après `exploitation/capacites-reglage.csv`. Délai de l'aFRR.
+- **Usage** : `pyelec.reserves.position_steps`, module équilibrage.
+- **Licence** : CC BY-SA 4.0.
+
 ### `exploitation/besoins-reserve.csv` et `exploitation/besoins-mfrr-hiver-2026.csv`
 
 - **Contenu** : premier fichier, besoin de RTE en 2025 par réserve (MW), coût total (M€) et prix

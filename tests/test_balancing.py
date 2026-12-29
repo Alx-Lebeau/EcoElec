@@ -159,3 +159,24 @@ def test_loi_de_reglage_primaire():
     points = option["series"][1]["data"]
     assert points[1] == [-balancing.FCR_FULL_MHZ, 1] and points[2] == [balancing.FCR_FULL_MHZ, -1]
     json.dumps(option)
+
+
+def test_position_pour_offrir_de_la_reserve():
+    plant = reserves.load_plant()
+    r = plant["constructive_mw"]
+    assert r == plant["rampe_pct_min"] / 100 * plant["puissance_max_mw"] * plant["delai_min"]
+    for direction in ("hausse", "baisse"):
+        steps = reserves.position_steps(plant, direction)
+        # la réserve n'est possible qu'une fois la centrale en position
+        assert [s["feasible"] for s in steps] == [False, False, True, True]
+        assert steps[-1]["cost"] > 0
+        options = echarts.position_steps_options(plant, steps, direction)
+        counts = {
+            tuple(len(s.get("data") or s["markLine"]["data"]) for s in o["series"]) for o in options
+        }
+        assert len(counts) == 1
+        assert all(o["series"][3] == options[0]["series"][3] for o in options)
+        json.dumps(options)
+    up, down = (reserves.position_steps(plant, d)[-1] for d in ("hausse", "baisse"))
+    assert up["power"] == plant["puissance_max_mw"] - r
+    assert down["power"] == plant["puissance_min_mw"] + r

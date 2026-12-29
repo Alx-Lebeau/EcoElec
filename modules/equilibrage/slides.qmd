@@ -322,16 +322,96 @@ Délais de démarrage déjà disponibles : `horizons.load_start_up_times` et
 
 ## Être disponible, c'est une position
 
-- Une centrale à pleine puissance ne peut pas **monter**.
-- Une centrale à l'arrêt et lente ne peut pas **aider à temps**.
-- La marge se prépare **avant** l'aléa.
+```{python}
+centrale = reserves.load_plant()
+constructive = centrale["constructive_mw"]
+hausse = reserves.position_steps(centrale, "hausse")
+baisse = reserves.position_steps(centrale, "baisse")
+marge_h = centrale["prix_spot"] - centrale["cout_rentable"]
+perte_b = centrale["cout_cher"] - centrale["prix_spot"]
+```
+
+::: {.sous-schema}
+**Capacité constructive** : la variation de puissance que la machine peut fournir **à temps**.
+Ici, `{python} number(constructive)` MW en `{python} number(centrale["delai_min"])` minutes.
+Encore faut-il avoir la place de l'utiliser.
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+**À la hausse** : une centrale rentable
+
+```{python}
+#| output: asis
+print(echarts.chart(echarts.position_steps_options(centrale, hausse, "hausse"), height=300))
+```
+
+::: {.etapes-reserve}
+::: {.fragment fragment-index=1}
+Déjà au maximum, elle ne peut pas monter.
+:::
+
+::: {.fragment fragment-index=2}
+Elle **baisse** de `{python} number(constructive)` MW pour garder de la marge.
+:::
+
+::: {.fragment fragment-index=3}
+Cette énergie était rentable au spot : `{python} number(marge_h)` €/MWh **de marge perdue**.
+:::
+:::
+:::
+::: {.column width="50%"}
+**À la baisse** : une centrale trop chère
+
+```{python}
+#| output: asis
+print(echarts.chart(
+    echarts.position_steps_options(centrale, baisse, "baisse"), height=300, first_fragment=4
+))
+```
+
+::: {.etapes-reserve}
+::: {.fragment fragment-index=4}
+Démarrée à son minimum, elle ne peut pas baisser.
+:::
+
+::: {.fragment fragment-index=5}
+Elle **produit** d'avance les `{python} number(constructive)` MW qu'elle pourra retirer.
+:::
+
+::: {.fragment fragment-index=6}
+Toute sa production est vendue sous son coût : `{python} number(perte_b)` €/MWh **de perte**.
+:::
+:::
+:::
+::::
 
 ::: {.notes}
-Transition vers la réservation de capacité : la flexibilité physique ne suffit pas,
-il faut que le programme de production laisse de la place.
+Exemple illustratif, la même machine dans les deux cas : `{python} number(centrale["puissance_max_mw"])`
+MW au maximum, `{python} number(centrale["puissance_min_mw"])` MW au minimum, prix spot de
+`{python} number(centrale["prix_spot"])` €/MWh.
 
-À faire : schéma d'une centrale (puissance minimale, programme, puissance maximale,
-marges à la hausse et à la baisse).
+Capacité constructive : rampe de `{python} number(centrale["rampe_pct_min"])` % par minute,
+pendant `{python} number(centrale["delai_min"])` minutes. Elle dépend de la machine et du délai
+demandé, pas du programme. La réserve offerte dépend des deux : c'est la flèche, de longueur fixe,
+qui doit tenir entre les puissances minimale et maximale.
+
+À la hausse (coût variable de `{python} number(centrale["cout_rentable"])` €/MWh) :
+`{python} number(constructive)` MW non vendus × `{python} number(marge_h)` €/MWh =
+`{python} number(hausse[-1]["cost"])` € par heure. C'est un coût d'opportunité : rien n'est
+dépensé, une recette est perdue. Si la centrale n'était pas rentable à cette puissance, garder
+cette marge ne coûterait rien.
+
+À la baisse (coût variable de `{python} number(centrale["cout_cher"])` €/MWh) :
+`{python} number(baisse[-1]["power"])` MW produits × `{python} number(perte_b)` €/MWh =
+`{python} number(baisse[-1]["cost"])` € par heure. La perte porte sur toute la production,
+minimum compris. Une centrale rentable, elle, produit déjà : sa réserve à la baisse est gratuite.
+
+Une centrale à l'arrêt et lente n'offre rien : elle ne démarre pas à temps. Hors coût de
+démarrage ici.
+
+Transition : la marge se prépare avant l'aléa, d'où la réservation de capacité. La section 3
+reprend ce coût avec tout le parc.
 :::
 
 ## De la séquence réelle à une séquence stylisée {.intercalaire}
