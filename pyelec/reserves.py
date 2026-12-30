@@ -16,6 +16,7 @@ from pyelec import DATA_DIR
 from pyelec.balancing_timeline import CAPACITY
 from pyelec.palette import color
 from pyelec.schema import TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 ALERT = "#dc2626"
 # Tailles relatives des groupes du schéma, du plus gros au plus petit (illustratif)
@@ -37,9 +38,10 @@ def largest_outage(ax: plt.Axes) -> None:
     for x, (size, plant) in enumerate(UNITS):
         c = color(plant)
         ax.bar(x, size, width=0.62, color=c if x == 0 else _shade(c, 0.6))
-    ax.axhline(1, color=CAPACITY, lw=2, ls="--")
-    ax.text(len(UNITS) - 0.6, 1.04, "besoin", ha="right", va="bottom", color=CAPACITY,
-            fontsize=13, fontweight="bold")  # fmt: skip
+    with step(ax, 1):
+        ax.axhline(1, color=CAPACITY, lw=2, ls="--")
+        ax.text(len(UNITS) - 0.6, 1.04, "besoin", ha="right", va="bottom", color=CAPACITY,
+                fontsize=13, fontweight="bold")  # fmt: skip
     ax.text(0, 0.5, "le plus\ngros\ngroupe", ha="center", va="center", color=TEXT, fontsize=11,
             linespacing=1.1)  # fmt: skip
     ax.set_xlabel("groupes du parc", color=TEXT_LIGHT, fontsize=12)
@@ -48,23 +50,28 @@ def largest_outage(ax: plt.Axes) -> None:
 
 
 def deviation_quantile(ax: plt.Axes) -> None:
-    """Distribution des écarts passés : le besoin couvre 99 % des cas (allure illustrative)."""
+    """Distribution des écarts passés : le besoin couvre 99 % des cas (allure illustrative).
+
+    Étapes 2 et 3 : le schéma suit `largest_outage` sur la même slide."""
     _bare(ax)
     x = np.linspace(-3.4, 3.4, 400)
     y = np.exp(-(x**2) / 2)
     limit = 2.33  # quantile à 99 % de la loi normale
     ax.fill_between(x, y, color=_shade(TEXT_LIGHT, 0.75), lw=0)
     tail = x <= -limit
-    ax.fill_between(x[tail], y[tail], color=ALERT, lw=0)
     ax.plot(x, y, color=TEXT_LIGHT, lw=1.5)
-    ax.plot([-limit, -limit], [0, 0.62], color=CAPACITY, lw=2, ls="--")
     ax.plot([0, 0], [0, 1], color=TEXT_LIGHT, lw=1)
-    ax.annotate("", (-limit, 0.55), (0, 0.55),
-                arrowprops={"arrowstyle": "<->", "color": CAPACITY, "lw": 2,
-                            "shrinkA": 0, "shrinkB": 0})  # fmt: skip
-    ax.text(-limit - 0.1, 0.66, "besoin\nà la hausse", ha="center", va="bottom",
-            color=CAPACITY, fontsize=13, fontweight="bold", linespacing=1.05)  # fmt: skip
-    ax.text(-limit - 0.25, 0.14, "1 % des cas", ha="right", va="bottom", color=ALERT, fontsize=11)
+    with step(ax, 2):
+        ax.fill_between(x[tail], y[tail], color=ALERT, lw=0)
+        ax.text(-limit - 0.25, 0.14, "1 % des cas", ha="right", va="bottom", color=ALERT,
+                fontsize=11)  # fmt: skip
+    with step(ax, 3):
+        ax.plot([-limit, -limit], [0, 0.62], color=CAPACITY, lw=2, ls="--")
+        ax.annotate("", (-limit, 0.55), (0, 0.55),
+                    arrowprops={"arrowstyle": "<->", "color": CAPACITY, "lw": 2,
+                                "shrinkA": 0, "shrinkB": 0})  # fmt: skip
+        ax.text(-limit - 0.1, 0.66, "besoin\nà la hausse", ha="center", va="bottom",
+                color=CAPACITY, fontsize=13, fontweight="bold", linespacing=1.05)  # fmt: skip
     ax.set_xlabel("manque de production    ←   écarts passés   →    excédent", color=TEXT_LIGHT,
                   fontsize=12)  # fmt: skip
     ax.set_xlim(-4.6, 3.4)

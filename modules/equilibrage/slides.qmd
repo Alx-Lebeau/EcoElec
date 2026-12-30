@@ -17,21 +17,20 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from pyelec import DATA_DIR, balancing, balancing_timeline, echarts, horizons, lois, reserves, style
+from pyelec import DATA_DIR, balancing, balancing_timeline, echarts, horizons, lois, reserves, svg
 from pyelec.dispatch import number
-
-style.use()
-style.use_svg()
 ```
 
 :::: {.columns}
 ::: {.column width="55%"}
 ```{python}
-#| classes: figure-colonne
+#| output: asis
 fig, ax = plt.subplots(figsize=(5.2, 3.75))
 fig.subplots_adjust(0, 0, 1, 1)
 lois.balance(ax)
-plt.show()
+print(svg.inline(
+    fig, "Injections et soutirages égaux à chaque instant, fréquence à 50 Hz", "figure-colonne"
+))
 ```
 :::
 ::: {.column width="45%"}
@@ -420,11 +419,12 @@ reprend ce coût avec tout le parc.
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 deadlines = balancing_timeline.load_deadlines()
 fig, ax = plt.subplots(figsize=(10.5, 4))
 fig.subplots_adjust(0.145, 0.07, 0.995, 0.99)
 balancing_timeline.sequence(ax, deadlines)
-plt.show()
+print(svg.inline(fig, "Frise des marchés et des réserves, de la veille à la livraison de 14 h"))
 ```
 :::
 
@@ -457,10 +457,11 @@ européennes. Détail dans `data/README.md`.
 
 ::: {.figure-large}
 ```{python}
+#| output: asis
 fig, ax = plt.subplots(figsize=(10.5, 4))
 fig.subplots_adjust(0.145, 0.07, 0.995, 0.99)
 balancing_timeline.operational_window(ax, deadlines)
-plt.show()
+print(svg.inline(fig, "Frise de la dernière heure avant la livraison : la fenêtre opérationnelle"))
 ```
 :::
 
@@ -563,10 +564,17 @@ compensation des déséquilibres (IGCC).
 
 ::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(10.5, 3.9))
-fig.subplots_adjust(0.115, 0.02, 0.995, 0.99)
-balancing_timeline.stylised_sequence(ax)
-plt.show()
+#| output: asis
+def frise_stylisee(highlight=None):
+    fig, ax = plt.subplots(figsize=(10.5, 3.9))
+    fig.subplots_adjust(0.115, 0.02, 0.995, 0.99)
+    balancing_timeline.stylised_sequence(ax, highlight=highlight)
+    return fig
+
+
+print(svg.inline(
+    frise_stylisee(), "Séquence stylisée : réserve automatique, spot, ajustement, écarts"
+))
 ```
 :::
 
@@ -614,10 +622,12 @@ En réalité, le GRT active aussi des offres pour soulager le réseau, pas seule
 
 ::: {.figure-large}
 ```{python}
-fig, ax = plt.subplots(figsize=(10.5, 3.9))
-fig.subplots_adjust(0.115, 0.02, 0.995, 0.99)
-balancing_timeline.stylised_sequence(ax, highlight={"capacite", "activation"})
-plt.show()
+#| output: asis
+print(svg.inline(
+    frise_stylisee({"capacite", "activation"}),
+    "Séquence stylisée, réservation et activation de la réserve mises en avant",
+    before=frise_stylisee(),
+))
 ```
 :::
 
@@ -639,11 +649,11 @@ L'activation est traitée avec l'ajustement, en section 4.
 **Incident dimensionnant**
 
 ```{python}
-#| classes: figure-colonne
+#| output: asis
 fig, ax = plt.subplots(figsize=(5, 2.5))
 fig.subplots_adjust(0.01, 0.1, 0.99, 0.99)
 reserves.largest_outage(ax)
-plt.show()
+print(svg.inline(fig, "Le plus gros groupe du parc fixe le besoin de réserve", "figure-colonne"))
 ```
 
 Pouvoir remplacer d'un coup le plus gros groupe du pays.
@@ -652,11 +662,11 @@ Pouvoir remplacer d'un coup le plus gros groupe du pays.
 **Règle statistique**
 
 ```{python}
-#| classes: figure-colonne
+#| output: asis
 fig, ax = plt.subplots(figsize=(5, 2.5))
 fig.subplots_adjust(0.01, 0.1, 0.99, 0.99)
 reserves.deviation_quantile(ax)
-plt.show()
+print(svg.inline(fig, "Le besoin couvre 99 % des écarts passés", "figure-colonne"))
 ```
 
 Couvrir 99 % des écarts constatés dans le passé.

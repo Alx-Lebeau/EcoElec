@@ -7,7 +7,11 @@ Les échéances viennent de `data/exploitation/echeances-equilibrage.csv` (sourc
 - `sequence` : de la veille au matin au règlement des écarts, une ligne par produit ;
 - `operational_window` : zoom sur la dernière heure, quand le gestionnaire de réseau agit ;
 - `stylised_sequence` : séquence simplifiée, utilisée dans la suite du cours et dans le TP.
+
+Sur les slides (`pyelec.svg.inline`), chaque frise se construit ligne par ligne.
 """
+
+from contextlib import nullcontext
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -16,6 +20,7 @@ from matplotlib.patches import FancyBboxPatch
 from pyelec.dispatch import DEMAND
 from pyelec.paths import DATA_DIR
 from pyelec.schema import ACCENTS, TEXT, TEXT_LIGHT, _shade
+from pyelec.svg import step
 
 # Début de la livraison suivie (heure du jour J) et durée (heures).
 DELIVERY = 14
@@ -91,40 +96,47 @@ def sequence(ax: plt.Axes, deadlines: pd.Series) -> None:
 
     y = 4
     _lane(ax, y, "Réserves :\ncapacité", CAPACITY)
-    auctions = [d[f"capacite-{name}"] for name in ("fcr", "afrr", "mfrr")]
-    ax.plot(auctions[:2], [y, y], "D", color=CAPACITY, ms=8, mec="white", mew=1, zorder=5)
-    first, second, third = (clock_label(x) for x in auctions)
-    _event(ax, auctions[2], y, CAPACITY,
-           f"appels d'offres de RTE pour le jour J :\nFCR {first}, aFRR {second}, mFRR {third}")  # fmt: skip
+    with step(ax, 1):
+        auctions = [d[f"capacite-{name}"] for name in ("fcr", "afrr", "mfrr")]
+        ax.plot(auctions[:2], [y, y], "D", color=CAPACITY, ms=8, mec="white", mew=1, zorder=5)
+        first, second, third = (clock_label(x) for x in auctions)
+        _event(ax, auctions[2], y, CAPACITY,
+               f"appels d'offres de RTE pour le jour J :\nFCR {first}, aFRR {second}, mFRR {third}")  # fmt: skip
 
     y = 3
     _lane(ax, y, "Spot", ACTORS)
-    _event(ax, d["spot"], y, ACTORS, f"enchère de {clock_label(d['spot'])}, pour tout le jour J")
+    with step(ax, 2):
+        _event(
+            ax, d["spot"], y, ACTORS, f"enchère de {clock_label(d['spot'])}, pour tout le jour J"
+        )
 
     y = 2
     _lane(ax, y, "Infrajournalier", ACTORS)
-    _bar(ax, d["infrajournalier-continu"], 0, y, ACTORS)
-    ax.text((d["infrajournalier-enchere-2"] + d["infrajournalier-enchere-3"]) / 2, y,
-            "échanges en continu", ha="center", va="center", color=_shade(ACTORS, -0.4),
-            fontsize=11.5, zorder=4)  # fmt: skip
-    for k in (1, 2, 3):
-        x = d[f"infrajournalier-enchere-{k}"]
-        _event(ax, x, y, ACTORS, f"enchère {clock_label(x)}", "top", 13)
+    with step(ax, 3):
+        _bar(ax, d["infrajournalier-continu"], 0, y, ACTORS)
+        ax.text((d["infrajournalier-enchere-2"] + d["infrajournalier-enchere-3"]) / 2, y,
+                "échanges en continu", ha="center", va="center", color=_shade(ACTORS, -0.4),
+                fontsize=11.5, zorder=4)  # fmt: skip
+        for k in (1, 2, 3):
+            x = d[f"infrajournalier-enchere-{k}"]
+            _event(ax, x, y, ACTORS, f"enchère {clock_label(x)}", "top", 13)
 
     y = 1
     _lane(ax, y, "Programmes\ndéclarés à RTE", SCHEDULES)
-    _bar(ax, d["programmes"], d["programme-fige"], y, SCHEDULES, "mises à jour")
-    _event(ax, d["programmes"], y, SCHEDULES, f"première version\n{clock_label(d['programmes'])}",
-           "left", 9)  # fmt: skip
+    with step(ax, 4):
+        _bar(ax, d["programmes"], d["programme-fige"], y, SCHEDULES, "mises à jour")
+        _event(ax, d["programmes"], y, SCHEDULES, f"première version\n{clock_label(d['programmes'])}",
+               "left", 9)  # fmt: skip
 
     y = 0
     _lane(ax, y, "Équilibrage :\nénergie", ENERGY)
-    start = d["programme-fige"]
-    _bar(ax, start, QUARTER, y, ENERGY)
-    ax.text(start - 0.3, y, "fenêtre opérationnelle", ha="right", va="center",
-            color=_shade(ENERGY, -0.3), fontsize=11.5, fontweight="bold")  # fmt: skip
-    ax.text(QUARTER + 0.3, y, "puis règlement\ndes écarts", ha="left", va="center", color=TEXT,
-            fontsize=11, linespacing=1.05)  # fmt: skip
+    with step(ax, 5):
+        start = d["programme-fige"]
+        _bar(ax, start, QUARTER, y, ENERGY)
+        ax.text(start - 0.3, y, "fenêtre opérationnelle", ha="right", va="center",
+                color=_shade(ENERGY, -0.3), fontsize=11.5, fontweight="bold")  # fmt: skip
+        ax.text(QUARTER + 0.3, y, "puis règlement\ndes écarts", ha="left", va="center", color=TEXT,
+                fontsize=11, linespacing=1.05)  # fmt: skip
 
     ax.axvline(0, color=TEXT, lw=1.8, zorder=3)
     ax.text(0.3, 3.5, f"livraison\n{clock_label(0)}", ha="left", va="center", color=TEXT,
@@ -147,35 +159,42 @@ def operational_window(ax: plt.Axes, deadlines: pd.Series) -> None:
 
     y = 3.75
     _lane(ax, y, "Échanges\nentre acteurs", ACTORS)
-    _bar(ax, -88, d["infrajournalier-frontieres"], y, ACTORS, "avec l'étranger")
-    _bar(ax, d["infrajournalier-frontieres"], 0, y, ACTORS, "en France seulement")
+    with step(ax, 1):
+        _bar(ax, -88, d["infrajournalier-frontieres"], y, ACTORS, "avec l'étranger")
+        _bar(ax, d["infrajournalier-frontieres"], 0, y, ACTORS, "en France seulement")
 
     y = 2.8
     _lane(ax, y, "Programmes\ndéclarés à RTE", SCHEDULES)
-    _bar(ax, -88, d["programme-fige"], y, SCHEDULES, "modifiables")
-    ax.text(d["programme-fige"] + 2, y, "figés : RTE prend la main", ha="left",
-            va="center", color=TEXT, fontsize=11.5)  # fmt: skip
+    with step(ax, 2):
+        _bar(ax, -88, d["programme-fige"], y, SCHEDULES, "modifiables")
+        ax.text(d["programme-fige"] + 2, y, "figés : RTE prend la main", ha="left",
+                va="center", color=TEXT, fontsize=11.5)  # fmt: skip
 
     y = 1.85
     _lane(ax, y, "Offres d'énergie\naFRR et mFRR", ENERGY)
-    _bar(ax, -88, d["offres-energie"], y, ENERGY, "dépôt et modification par les acteurs")
-    _event(ax, d["offres-energie"], y, ENERGY, f"clôture\n{clock_label(d['offres-energie'] / 60)}")
+    with step(ax, 3):
+        _bar(ax, -88, d["offres-energie"], y, ENERGY, "dépôt et modification par les acteurs")
+        _event(
+            ax, d["offres-energie"], y, ENERGY, f"clôture\n{clock_label(d['offres-energie'] / 60)}"
+        )
 
     y = 0.9
     _lane(ax, y, "Activation mFRR", ENERGY)
-    _event(ax, d["demande-mari"], y, ENERGY,
-           f"demande de RTE à la plateforme\neuropéenne, {clock_label(d['demande-mari'] / 60)}",
-           "left", 9)  # fmt: skip
-    # Forme du produit standard : rampe de 10 min centrée sur le début et la fin
-    ramp = [-5, 5, stop - 5, stop + 5]
-    ax.fill_between(ramp, y - 0.23, [y - 0.23, y + 0.23, y + 0.23, y - 0.23],
-                    color=ENERGY, alpha=0.75, lw=0, zorder=3)  # fmt: skip
-    ax.text(stop + 7, y, "puissance\nlivrée", ha="left", va="center", color=TEXT, fontsize=11,
-            linespacing=1.05)  # fmt: skip
+    with step(ax, 4):
+        _event(ax, d["demande-mari"], y, ENERGY,
+               f"demande de RTE à la plateforme\neuropéenne, {clock_label(d['demande-mari'] / 60)}",
+               "left", 9)  # fmt: skip
+        # Forme du produit standard : rampe de 10 min centrée sur le début et la fin
+        ramp = [-5, 5, stop - 5, stop + 5]
+        ax.fill_between(ramp, y - 0.23, [y - 0.23, y + 0.23, y + 0.23, y - 0.23],
+                        color=ENERGY, alpha=0.75, lw=0, zorder=3)  # fmt: skip
+        ax.text(stop + 7, y, "puissance\nlivrée", ha="left", va="center", color=TEXT, fontsize=11,
+                linespacing=1.05)  # fmt: skip
 
     y = 0
     _lane(ax, y, "FCR et aFRR", ENERGY)
-    _bar(ax, -88, 38, y, ENERGY, "réglage automatique, à chaque instant")
+    with step(ax, 5):
+        _bar(ax, -88, 38, y, ENERGY, "réglage automatique, à chaque instant")
 
     ax.text(stop / 2, -0.4, "livraison", ha="center", va="center", color=TEXT, fontsize=11.5,
             fontweight="bold")  # fmt: skip
@@ -183,7 +202,7 @@ def operational_window(ax: plt.Axes, deadlines: pd.Series) -> None:
     ax.set_xticks(ticks, [clock_label(t / 60) for t in ticks])
 
 
-def _step(ax, x0, x1, y, c, title, detail, faded=False):
+def _phase(ax, x0, x1, y, c, title, detail, faded=False):
     """Étape : nom du produit en gras, précision dessous."""
     text = TEXT
     if faded:
@@ -199,10 +218,14 @@ def _step(ax, x0, x1, y, c, title, detail, faded=False):
 def stylised_sequence(ax: plt.Axes, highlight: set[str] | None = None) -> None:
     """Séquence simplifiée du cours : mêmes lignes et couleurs que `sequence`, sans échelle
     de temps. `highlight` : étapes mises en avant (`capacite`, `activation`, `spot`,
-    `ajustement`, `ecarts`), les autres estompées. Par défaut, toutes."""
+    `ajustement`, `ecarts`), les autres estompées. Par défaut, toutes, dans l'ordre du temps
+    (étapes). Avec `highlight`, la frise est déjà connue : pas d'étapes."""
 
-    def step(key, *args):
-        _step(ax, *args, faded=highlight is not None and key not in highlight)
+    def phase(key, *args):
+        _phase(ax, *args, faded=highlight is not None and key not in highlight)
+
+    def stage(n):
+        return step(ax, n) if highlight is None else nullcontext()
 
     _frame(ax, 0, 13, 4)
     ax.set_ylim(-0.5, 4.1)
@@ -216,30 +239,36 @@ def stylised_sequence(ax: plt.Axes, highlight: set[str] | None = None) -> None:
                            (after, "Après")):  # fmt: skip
         ax.text((x0 + x1) / 2, 3.85, name, ha="center", va="center", color=TEXT, fontsize=13,
                 fontweight="bold")  # fmt: skip
-    ax.text(sum(shock) / 2, 1.5, "erreurs de\nprévision,\npannes", ha="center", va="center",
-            color=TEXT, fontsize=11.5, linespacing=1.15)  # fmt: skip
+    with stage(3):
+        ax.text(sum(shock) / 2, 1.5, "erreurs de\nprévision,\npannes", ha="center", va="center",
+                color=TEXT, fontsize=11.5, linespacing=1.15)  # fmt: skip
 
     y = 3
     _lane(ax, y, "Réserve\nautomatique", CAPACITY)
-    step("capacite", 0.1, 2.6, y, CAPACITY, "capacité", "achetée par le GRT")
-    step("activation", 6.95, 9.1, y, ENERGY, "énergie", "erreurs rapides")
-    ax.annotate("", (6.9, y), (2.65, y), zorder=3,
-                arrowprops={"arrowstyle": "-|>", "color": CAPACITY, "lw": 1.5, "ls": "--",
-                            "shrinkA": 0, "shrinkB": 0})  # fmt: skip
-    ax.text(4, y + 0.12, "reste disponible", ha="center", va="bottom", color=TEXT,
-            fontsize=11.5)  # fmt: skip
+    with stage(1):
+        phase("capacite", 0.1, 2.6, y, CAPACITY, "capacité", "achetée par le GRT")
+    with stage(4):
+        phase("activation", 6.95, 9.1, y, ENERGY, "énergie", "erreurs rapides")
+        ax.annotate("", (6.9, y), (2.65, y), zorder=3,
+                    arrowprops={"arrowstyle": "-|>", "color": CAPACITY, "lw": 1.5, "ls": "--",
+                                "shrinkA": 0, "shrinkB": 0})  # fmt: skip
+        ax.text(4, y + 0.12, "reste disponible", ha="center", va="bottom", color=TEXT,
+                fontsize=11.5)  # fmt: skip
 
     y = 2
     _lane(ax, y, "Spot", ACTORS)
-    step("spot", 2.8, 5.3, y, ACTORS, "énergie", "équilibre prévu")
+    with stage(2):
+        phase("spot", 2.8, 5.3, y, ACTORS, "énergie", "équilibre prévu")
 
     y = 1
     _lane(ax, y, "Ajustement", ENERGY)
-    step("ajustement", 8.65, 10.8, y, ENERGY, "énergie", "erreurs durables")
+    with stage(5):
+        phase("ajustement", 8.65, 10.8, y, ENERGY, "énergie", "erreurs durables")
 
     y = 0
     _lane(ax, y, "Écarts", SCHEDULES)
-    step("ecarts", 11, 12.95, y, SCHEDULES, "règlement", "prix des écarts")
+    with stage(6):
+        phase("ecarts", 11, 12.95, y, SCHEDULES, "règlement", "prix des écarts")
     ax.annotate("", (13, -0.47), (0, -0.47),
                 arrowprops={"arrowstyle": "-|>", "color": TEXT_LIGHT, "lw": 1.3,
                             "shrinkA": 0, "shrinkB": 0})  # fmt: skip

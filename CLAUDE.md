@@ -179,8 +179,7 @@ parcours, une page des séances avec les chapitres du poly à lire.
   en matplotlib et intégrés à la page par `pyelec.svg.inline` (cellule `output: asis`,
   description `alt` obligatoire), avec étapes en fondu (`svg.step`, `svg.reveal`) et
   recoloration (`before`) quand elles suivent le raisonnement. Aucune image (PNG, SVG
-  externe, `plt.show()`) dans un `slides.qmd`, sauf dans `equilibrage`, dont 7 figures restent
-  à convertir (`style.use_svg()`, à supprimer ensuite). Les courbes
+  externe, `plt.show()`) dans un `slides.qmd`. Les courbes
   économiques stylisées (coûts, utilité, surplus, optimum, équilibre, `pyelec/echarts/economie.py`)
   sont aussi en ECharts, pour se construire dans l'ordre du raisonnement. Une slide n'anime que ce
   qu'elle ajoute (`known=True` : courbes déjà vues dessinées d'emblée). `ecoelec generer`

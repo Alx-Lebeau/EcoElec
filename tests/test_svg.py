@@ -9,7 +9,18 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
 
-from pyelec import dispatch, economie, horizons, investment, lois, organisation, schema, svg
+from pyelec import (
+    balancing_timeline,
+    dispatch,
+    economie,
+    horizons,
+    investment,
+    lois,
+    organisation,
+    reserves,
+    schema,
+    svg,
+)
 
 
 def parse(block: str) -> ET.Element:
@@ -68,6 +79,23 @@ def test_etapes_des_schemas():
     fig = plt.figure()
     lois.physical_laws(fig)
     assert steps(svg.inline(fig, "x")) == {1, 2, 3, 4, 5, 6}
+
+    deadlines = balancing_timeline.load_deadlines()
+    assert panel(balancing_timeline.sequence, deadlines) == {1, 2, 3, 4, 5}
+    assert panel(balancing_timeline.operational_window, deadlines) == {1, 2, 3, 4, 5}
+    assert panel(balancing_timeline.stylised_sequence) == {1, 2, 3, 4, 5, 6}
+    assert panel(reserves.largest_outage) == {1}
+    assert panel(reserves.deviation_quantile) == {2, 3}
+
+
+def test_frise_stylisee_estompee():
+    def frieze(highlight):
+        fig, ax = plt.subplots()
+        balancing_timeline.stylised_sequence(ax, highlight)
+        return fig
+
+    block = svg.inline(frieze({"capacite", "activation"}), "x", before=frieze(None))
+    assert "recolore" in block and not steps(block)  # frise déjà vue : couleurs seulement
 
 
 def test_source():
