@@ -26,10 +26,12 @@ de cas EnR), `balancing` (équilibrage). Les figures matplotlib restent la versi
 """
 
 from pyelec.echarts.balancing import (
+    activation_steps_options,
     capabilities_option,
     fcr_droop_option,
     forecast_gaps_option,
     frequency_option,
+    imbalance_option,
     outage_option,
     position_steps_options,
     reserve_merit_option,
@@ -91,6 +93,7 @@ from pyelec.echarts.system import (
 )
 
 __all__ = [
+    "activation_steps_options",
     "annuity_option",
     "capabilities_option",
     "capacity_option",
@@ -108,6 +111,7 @@ __all__ = [
     "frequency_option",
     "fuel_prices_option",
     "gas_cost_option",
+    "imbalance_option",
     "lcoe_curves_option",
     "lcoe_discount_option",
     "load_duration_option",

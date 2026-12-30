@@ -29,6 +29,7 @@ from pyelec.echarts.core import (
     fr,
     hatch,
     hatches,
+    legend,
     line,
     marks,
     segment,
@@ -38,6 +39,7 @@ from pyelec.echarts.core import (
 )
 from pyelec.figures import load_views
 from pyelec.palette import color
+from pyelec.reserves import activation_path
 from pyelec.schema import _shade
 
 COLD = "#3b5bdb"  # consommation, comme le nuage de `load_variability_option`
@@ -129,6 +131,34 @@ GAPS = {
 }
 
 
+# Lecture du signe des écarts : (au-dessus de zéro, en dessous)
+SIGNS = (
+    (
+        "besoin surestimé (trop de consommation ou\ntrop peu de renouvelables prévues) :\n"
+        "système trop long, à ajuster à la baisse"
+    ),
+    (
+        "besoin sous-estimé (trop peu de consommation ou\ntrop de renouvelables prévues) :\n"
+        "système trop court, à ajuster à la hausse"
+    ),
+)
+
+
+def _bubbles(items: list[dict], grid: int = 0) -> dict:
+    """Bulles de texte (éléments de `texts`, leur couleur sert de bordure)."""
+    series = texts([{"size": 15, "bold": False, **it} for it in items], grid, z=12)
+    for it, d in zip(items, series["data"]):
+        d["label"].update(backgroundColor="rgba(255,255,255,0.92)", borderColor=it["color"],
+                          borderWidth=1.2, borderRadius=7, padding=[5, 9])  # fmt: skip
+    return series
+
+
+def _stack_top(parts: list[pd.Series]) -> float:
+    """Plus haute pile de contributions, vers le haut ou vers le bas (GW)."""
+    data = pd.concat(parts, axis=1)
+    return float(max(data.clip(lower=0).sum(axis=1).max(), -data.clip(upper=0).sum(axis=1).min()))
+
+
 def forecast_gaps_option(
     gaps: pd.DataFrame, start: str, days: int = 7, width: float = 0.5, limit: float = 6
 ) -> dict:
@@ -159,6 +189,16 @@ def forecast_gaps_option(
     ]
     total = [None if pd.isna(v) else round(float(v), 2) for v in week["residuelle"]]
     series.append(line(total, TEXT, 2.5, z=5))
+    # Marge au-dessus et en dessous des barres, pour les bulles
+    reach = 2 * np.ceil(_stack_top([week["conso"], -week["eolien"], -week["solaire"]]) / 2 + 0.8)
+    series.append(
+        _bubbles([
+            {"x": 1, "y": reach, "text": SIGNS[0], "color": COLD, "align": "left",
+             "valign": "top"},
+            {"x": len(hours) - 2, "y": -reach, "text": SIGNS[1], "color": ALERT, "align": "right",
+             "valign": "bottom"},
+        ])
+    )  # fmt: skip
 
     summary = forecast_gap_summary(gaps)
     edges = np.arange(-limit - width / 2, limit + width, width)
@@ -195,7 +235,7 @@ def forecast_gaps_option(
     return _base(
         animation=False,
         title=[
-            _title("Une semaine, heure par heure (GW)", "4%", 0, 21),
+            _title("Prévision J-1 − réalisé, une semaine (GW)", "4%", 0, 21),
             _title("Distribution, plage à 90 % (GW)", "62%", 0, 21),
         ],
         grid=[
@@ -214,10 +254,65 @@ def forecast_gaps_option(
             ),
         ],
         yAxis=[
-            axis(grid=0),
+            axis(grid=0, min=-reach, max=reach, interval=2, axisLabel={"showMinLabel": False}),
             *(axis(grid=i, labels=False, split=False, min=0, max=top, axisLine={"show": False})
               for i in range(1, n + 1)),
         ],
+        series=series,
+    )  # fmt: skip
+
+
+def imbalance_option(parts: pd.DataFrame) -> dict:
+    """Écart au programme de la veille : erreurs de prévision et panne empilées, total en noir.
+
+    `parts` : `balancing.load_imbalance`.
+    """
+    names = {"conso": ("consommation", COLD), "eolien": ("éolien", GAPS["eolien"][1]),
+             "solaire": ("solaire", GAPS["solaire"][1]),
+             "panne": ("panne (Golfech 2)", ALERT)}  # fmt: skip
+
+    def values(name):
+        return [None if pd.isna(v) else round(float(v), 2) for v in parts[name]]
+
+    reach = np.ceil(_stack_top([parts[k] for k in names]) + 0.9)
+    hours = parts.index
+    first = int(np.argmax(parts["panne"].to_numpy() < 0))
+    series = [
+        {
+            "type": "bar",
+            "name": label,
+            "stack": "ecart",
+            "barCategoryGap": "0%",
+            "silent": True,
+            "tooltip": {"show": False},
+            "itemStyle": {"color": c},
+            "data": values(key),
+        }
+        for key, (label, c) in names.items()
+    ]
+    series += [
+        line(values("total"), TEXT, 3, name="écart total", z=5),
+        texts([
+            {"x": first, "y": -reach, "text": "arrêt du réacteur", "color": ALERT, "size": 17,
+             "align": "left", "valign": "bottom", "offset": [6, 0]},
+        ]),
+        segments([segment(first, -reach, first, 0, ALERT, 1.5, "dashed")]),
+        _bubbles([
+            {"x": 1, "y": reach, "text": "système trop long : ajuster à la baisse",
+             "color": COLD, "align": "left", "valign": "top", "size": 16},
+            {"x": 1, "y": -reach, "text": "système trop court : ajuster à la hausse",
+             "color": ALERT, "align": "left", "valign": "bottom", "size": 16},
+        ]),
+    ]  # fmt: skip
+    return _base(
+        animation=False,
+        legend=legend([*(label for label, _ in names.values()), "écart total"]),
+        grid={"left": 66, "right": 14, "top": 38, "bottom": 30},
+        xAxis=axis("category", split=False, data=[f"{h:%d/%m}" for h in hours],
+                   axisLabel={"interval": 23, "align": "left"}, axisLine={"onZero": True},
+                   position="bottom"),
+        yAxis=axis(min=-reach, max=reach, interval=1, name="GW", name_gap=38,
+                   axisLabel={"showMinLabel": False}),
         series=series,
     )  # fmt: skip
 
@@ -420,8 +515,8 @@ def capabilities_option(capabilities: pd.DataFrame) -> dict:
     return _base(
         animation=False,
         title=[
-            _title("En 30 secondes (FCR)", "24%", 0, 21),
-            _title("En 5 minutes (aFRR)", "64%", 0, 21),
+            _title("En 30 secondes", "24%", 0, 21),
+            _title("En 5 minutes", "64%", 0, 21),
         ],
         grid=[
             {"left": "24%", "width": "33%", "top": 40, "bottom": 34},
@@ -724,6 +819,57 @@ def position_steps_options(plant: pd.Series, steps: list[dict], direction: str) 
             )
         )  # fmt: skip
     return options
+
+
+def activation_steps_options(plant: pd.Series) -> list[dict]:
+    """Réservation puis activation, vues d'une centrale : son programme, la bande qu'elle
+    réserve autour, puis sa puissance, qui varie dans la bande (`reserves.activation_path`)."""
+    top, floor = float(plant["puissance_max_mw"]), float(plant["puissance_min_mw"])
+    r, path = float(plant["constructive_mw"]), activation_path(plant)
+    base, end, c = top - r, float(path.index[-1]), color("ccg")
+
+    def tag(series: dict, name: str) -> dict:
+        return {"id": name, **series}
+
+    fixed = [
+        tag(segments([
+            segment(0, top, end, top, TEXT_LIGHT, 1.5, "dashed"),
+            segment(0, floor, end, floor, TEXT_LIGHT, 1.5, "dashed"),
+        ]), "limites"),
+        tag(line([[0, base], [end, base]], TEXT, 3), "programme"),
+        tag(texts([
+            {"x": end, "y": top, "text": "puissance maximale", "pos": "right", "size": 16,
+             "bold": False, "color": TEXT_LIGHT},
+            {"x": end, "y": floor, "text": "puissance minimale", "pos": "right", "size": 16,
+             "bold": False, "color": TEXT_LIGHT},
+            {"x": end, "y": base, "text": f"programme : {fr(base)} MW", "pos": "right", "size": 17},
+        ]), "libelles"),
+    ]  # fmt: skip
+    band = [
+        tag(boxes([box(0, end, base - r, top, CAPACITY, 0.2)], enter="fondu"), "bande"),
+        tag(texts([
+            {"x": end, "y": base + r / 2, "text": f"bande réservée :\n± {fr(r)} MW", "pos": "right",
+             "size": 17, "color": "#b45309"},
+        ]), "libelle-bande"),
+    ]  # fmt: skip
+    power = [
+        tag(line([[float(t), round(float(p), 1)] for t, p in path.items()], c, 3.5, z=7,
+                 animationDuration=3000), "puissance"),
+        tag(texts([
+            {"x": end, "y": base - r / 2, "text": "puissance produite,\nréserve activée",
+             "pos": "right", "size": 17, "color": c},
+        ]), "libelle-puissance"),
+    ]  # fmt: skip
+    return [
+        _base(
+            grid={"left": 66, "right": 210, "top": 12, "bottom": 52},
+            xAxis=axis(min=0, max=end, interval=15, split=False, name="minutes", name_gap=28,
+                       axisLabel={"showMaxLabel": True}),
+            yAxis=axis(min=0, max=450, interval=100, name="MW", name_gap=42),
+            series=series,
+        )
+        for series in (fixed, fixed + band, fixed + band + power)
+    ]  # fmt: skip
 
 
 def fcr_droop_option() -> dict:

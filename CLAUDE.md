@@ -177,7 +177,7 @@ parcours, une page des séances avec les chapitres du poly à lire.
   matplotlib, qui reste la version statique (poly, TP). Graphique révélé par étapes avec les
   fragments de la slide : liste d'options passée à `chart`. Schémas sans données : dessinés
   en matplotlib et intégrés à la page par `pyelec.svg.inline` (cellule `output: asis`,
-  description `alt` obligatoire), avec étapes en fondu (`svg.step`, `svg.reveal`) et
+  description `alt` obligatoire), avec étapes en fondu (`svg.step`, `svg.reveal`, au clic avec `first_fragment`) et
   recoloration (`before`) quand elles suivent le raisonnement. Aucune image (PNG, SVG
   externe, `plt.show()`) dans un `slides.qmd`. Les courbes
   économiques stylisées (coûts, utilité, surplus, optimum, équilibre, `pyelec/echarts/economie.py`)

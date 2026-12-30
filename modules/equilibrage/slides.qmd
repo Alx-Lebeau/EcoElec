@@ -62,26 +62,20 @@ d'énergie par pompage (STEP) soutire quand elle se charge, injecte quand elle s
 à la valeur nominale), pour situer les réserves en section 2.
 :::
 
-## L'équation du mouvement {.formel}
-
-Pour une énergie cinétique stockée $E_c$ et une fréquence nominale $f_0$ :
-
-$$
-\frac{df}{dt} = \frac{f_0}{2 E_c} \left( P_{\text{production}} - P_{\text{consommation}} \right)
-$$
-
-À déséquilibre donné, moins d'inertie donne une chute plus rapide.
-
-::: {.notes}
-Approximation au voisinage de $f_0$, avant toute réaction des réserves et de la charge.
-
-À faire : ordre de grandeur pour la perte du plus gros groupe, depuis `data/`.
-:::
-
 ## Le spot équilibre des prévisions
 
-- La veille, l'offre et la demande **prévues** s'égalisent.
-- En temps réel, ni l'une ni l'autre ne se réalisent exactement.
+::: {.figure-large}
+```{python}
+#| output: asis
+deadlines = balancing_timeline.load_deadlines()
+fig, ax = plt.subplots(figsize=(10.5, 2.3))
+balancing_timeline.spot_to_real_time(ax, deadlines)
+print(svg.inline(fig, "Le marché spot se tient la veille, la livraison a lieu en temps réel, le jour J"))
+```
+:::
+
+- **Marché spot**, la veille (J-1) : l'offre et la demande **prévues** s'égalisent.
+- **Temps réel**, le jour J : ni l'une ni l'autre ne se réalisent exactement.
 
 **Qui comble l'écart, avec quels moyens, et qui paie ?**
 
@@ -93,20 +87,7 @@ entre eux, est traité au module sur la séquence des marchés de court terme.
 À faire : figure d'une journée, programme de la veille et réalisé.
 :::
 
-## D'où viennent les déséquilibres ? {partie="Aléas"}
-
-- **Erreurs de prévision** : consommation, éolien, solaire
-- **Pannes** : perte soudaine d'une centrale ou d'une liaison
-- **Pas de temps du marché** : énergie constante par créneau, consommation continue
-
-::: {.notes}
-Trois natures différentes : erreurs progressives, chocs brusques, écarts prévisibles.
-Elles n'appellent pas les mêmes moyens.
-
-Les deux premières se voient sur les slides suivantes.
-:::
-
-## La météo pilote la demande et les renouvelables
+## La météo pilote la demande et les renouvelables {partie="Aléas"}
 
 ```{python}
 annee_meteo = 2025
@@ -174,8 +155,7 @@ print(echarts.chart(
 ```
 
 ::: {.sous-schema}
-**Consommation résiduelle = consommation − éolien − solaire.** Au-dessus de zéro, la veille
-surestimait le besoin. Erreur moyenne : **`{python} number(moyenne["residuelle"], 1)` GW**, moins
+**Consommation résiduelle = consommation − éolien − solaire.** Erreur moyenne : **`{python} number(moyenne["residuelle"], 1)` GW**, moins
 que la somme des trois (`{python} number(moyenne[["conso", "eolien", "solaire"]].sum(), 1)` GW),
 car elles se compensent en partie.
 :::
@@ -184,6 +164,9 @@ car elles se compensent en partie.
 Lecture : prévu moins réalisé, en contribution à l'erreur sur la consommation résiduelle.
 L'éolien et le solaire y entrent avec le signe inversé : un vent plus fort que prévu réduit
 le besoin, donc la veille l'avait surestimé. Trait noir : le total.
+
+Au-dessus de zéro, le programme de la veille produit trop : le système est **long**, il faut
+l'ajuster à la baisse. En dessous, il est **court**, il faut l'ajuster à la hausse.
 
 À droite, part des heures par classe de 0,5 GW, même échelle partout. Les nombres bornent
 90 % des heures. Solaire : heures de jour seulement. Quelques heures sortent du cadre : la
@@ -245,7 +228,7 @@ gauche, la remontée est progressive : pleine puissance atteinte plusieurs heure
 fin déclarée de l'indisponibilité.
 :::
 
-## Au bout du compte, la fréquence bouge
+## La fréquence reflète à chaque instant le déséquilibre du système
 
 ```{python}
 nuit, mois = balancing.load_frequency()
@@ -264,14 +247,14 @@ print(echarts.chart(
 ```
 
 ::: {.sous-schema}
-La fréquence est le reflet de tous les écarts, petits et grands, de l'Europe continentale.
+Tous les écarts s'y cumulent, petits et grands, dans toute l'Europe continentale.
 L'arrêt de Golfech 2 la fait chuter de **`{python} number(chute)` mHz** en dix secondes,
 et se lit jusqu'en Allemagne.
 :::
 
 ::: {.notes}
-Boucle de la section : la physique (équilibre et équation du mouvement), l'origine des
-écarts (météo, prévisions, pannes), puis leur résultat commun, la fréquence.
+La physique impose l'équilibre, la météo, les prévisions et les pannes créent des écarts : la
+fréquence en est le résultat commun. Équation du mouvement en annexe.
 
 À gauche : elle bouge sans cesse, même sans incident. L'arrêt du groupe s'en distingue par
 sa rapidité. La chute s'arrête vite parce que les réserves réagissent, puis la fréquence
@@ -292,16 +275,40 @@ variations, régulière celle-là : le passage d'une heure ou d'un quart d'heure
 quand les programmes changent par paliers.
 :::
 
-## Prévoir de mieux en mieux
+## Synthèse : erreurs de prévision et panne se cumulent
 
-- L'erreur se réduit à l'approche du temps réel, sans jamais s'annuler.
-- Attendre améliore la prévision, mais réduit le nombre de moyens mobilisables.
+```{python}
+synthese = balancing.load_imbalance(erreurs, annonces, production, "2026-10-12", 4)
+```
+
+```{python}
+#| output: asis
+print(echarts.chart(
+    echarts.imbalance_option(synthese),
+    height=400,
+    source="ENTSO-E Transparency (prévisions J-1, réalisé, production) ; calcul de l'auteur",
+    date="12 au 15 octobre 2026",
+))
+```
+
+::: {.sous-schema}
+Les erreurs de prévision évoluent d'heure en heure et se compensent en partie. La panne
+s'ajoute **d'un coup**. Sur ces quatre jours, l'écart à combler va de
+`{python} number(-synthese["total"].min(), 1)` GW à la hausse à
+`{python} number(synthese["total"].max(), 1)` GW à la baisse.
+:::
 
 ::: {.notes}
-Le module court terme montre l'erreur de J-7 à J-1 (`echarts.forecast_errors_option`).
-Ici, il faut les dernières heures, de J-1 au temps réel.
+Conclusion de la partie. Même convention que la slide sur les prévisions : au-dessus de zéro,
+le système est long, en dessous, il est court. La panne de Golfech 2 compte donc en négatif.
 
-À faire : trouver une source pour l'erreur infrajournalière.
+Pourquoi la panne s'arrête-t-elle le 14 à minuit, alors que le groupe est resté arrêté
+`{python} number(panne["days"])` jours ? Le marché spot du 14 à midi, pour le 15, en tient déjà
+compte. Ce n'est plus un aléa, c'est une donnée du programme.
+
+Limites : moyennes horaires, un seul arrêt fortuit représenté, les autres ne sont pas
+recensés. Écarts par rapport à la veille : l'infrajournalier en corrige une partie avant le
+temps réel, le GRT ne traite que le reste.
 :::
 
 ## Qui peut réagir, et à quelle vitesse ? {partie="Dynamique des filières"}
@@ -319,7 +326,53 @@ Délais de démarrage déjà disponibles : `horizons.load_start_up_times` et
 (nucléaire, CCG, TAC, hydraulique, batterie, effacement), et tableau comparatif.
 :::
 
-## Être disponible, c'est une position
+## Quelle variation de puissance en 30 secondes, en 5 minutes ?
+
+```{python}
+#| output: asis
+print(echarts.chart(
+    echarts.capabilities_option(balancing.load_capabilities()),
+    height=345,
+    source="AEN (2011, 2012), AIE (2018), RTE (minimum exigé), calculs",
+    date="part de la puissance nominale, moyen en marche",
+))
+```
+
+::: {.sous-schema}
+**Capacité constructive** : la puissance qu'un moyen peut mobiliser **à temps**. Barre claire :
+fourchette des sources. Pointillés : minimum exigé des grandes unités neuves (`{python} number(balancing.REQUIRED["fcr"], 1)` % et
+`{python} number(balancing.REQUIRED["afrr"], 1)` %). Un réacteur de 1 300 MW n'offre que
+quelques dizaines de MW.
+:::
+
+::: {.notes}
+Lecture : à gauche, variation maximale en 30 secondes. À droite, rampe multipliée par les
+5 minutes, dans la limite de la plage entre puissance minimale
+et maximale. Ce sont des plafonds techniques, pas des volumes offerts.
+
+Les deux délais sont ceux des réserves automatiques, présentées dans la section 2 : 30 secondes
+pour la primaire (FCR), 5 minutes pour la secondaire (aFRR).
+
+Le nucléaire montre l'écart entre les deux notions : sa rampe permettrait davantage, mais la
+bande réservée au réglage en France est de 2 à 3 % en primaire et de 3 à 5 % en secondaire,
+selon le palier.
+
+Autres moyens :
+
+- Hydraulique de lac : de 0 à 100 % en 5 minutes. Pas de valeur en 30 secondes dans ces sources
+- Batteries : limitées par l'énergie stockée plus que par la puissance. En FCR,
+  727 MW étaient préqualifiés en France au 1er janvier 2026, plus que le besoin français
+- mFRR, en 13 minutes : une turbine à gaz ou un barrage à l'arrêt peuvent en fournir, alors
+  que la FCR et l'aFRR demandent en général d'être déjà en marche
+
+Le passage de l'aFRR à un délai de 5 minutes a réduit d'environ 25 % la puissance certifiée
+du nucléaire (RTE, bilan de sûreté 2024).
+
+C'est la limite $\overline{R}_i$ du programme de co-optimisation (notes de « La réserve modifie
+aussi le spot »).
+:::
+
+## Le point de fonctionnement détermine la réserve disponible
 
 ```{python}
 centrale = reserves.load_plant()
@@ -331,14 +384,20 @@ perte_b = centrale["cout_cher"] - centrale["prix_spot"]
 ```
 
 ::: {.sous-schema}
-**Capacité constructive** : la variation de puissance que la machine peut fournir **à temps**.
-Ici, `{python} number(constructive)` MW en `{python} number(centrale["delai_min"])` minutes.
-Encore faut-il avoir la place de l'utiliser.
+Cette centrale peut varier de `{python} number(constructive)` MW en
+`{python} number(centrale["delai_min"])` minutes. Elle doit être **programmée** à un **point de
+fonctionnement** qui permet cette variation, par exemple sous son maximum pour garder une marge
+à la hausse.
 :::
 
 :::: {.columns}
 ::: {.column width="50%"}
 **À la hausse** : une centrale rentable
+
+::: {.etapes-reserve}
+Coût variable `{python} number(centrale["cout_rentable"])` €/MWh, prix spot
+`{python} number(centrale["prix_spot"])` €/MWh
+:::
 
 ```{python}
 #| output: asis
@@ -355,12 +414,18 @@ Elle **baisse** de `{python} number(constructive)` MW pour garder de la marge.
 :::
 
 ::: {.fragment fragment-index=3}
-Cette énergie était rentable au spot : `{python} number(marge_h)` €/MWh **de marge perdue**.
+**Marge perdue** au spot : `{python} number(centrale["prix_spot"])` −
+`{python} number(centrale["cout_rentable"])` = `{python} number(marge_h)` €/MWh.
 :::
 :::
 :::
 ::: {.column width="50%"}
 **À la baisse** : une centrale trop chère
+
+::: {.etapes-reserve}
+Coût variable `{python} number(centrale["cout_cher"])` €/MWh, prix spot
+`{python} number(centrale["prix_spot"])` €/MWh
+:::
 
 ```{python}
 #| output: asis
@@ -379,13 +444,17 @@ Elle **produit** d'avance les `{python} number(constructive)` MW qu'elle pourra 
 :::
 
 ::: {.fragment fragment-index=6}
-Toute sa production est vendue sous son coût : `{python} number(perte_b)` €/MWh **de perte**.
+**Perte** sur toute la production : `{python} number(centrale["cout_cher"])` −
+`{python} number(centrale["prix_spot"])` = `{python} number(perte_b)` €/MWh.
 :::
 :::
 :::
 ::::
 
 ::: {.notes}
+Programme : la production prévue de la centrale, déclarée à RTE. Point de fonctionnement : le
+niveau de puissance auquel elle tourne.
+
 Exemple illustratif, la même machine dans les deux cas : `{python} number(centrale["puissance_max_mw"])`
 MW au maximum, `{python} number(centrale["puissance_min_mw"])` MW au minimum, prix spot de
 `{python} number(centrale["prix_spot"])` €/MWh.
@@ -415,26 +484,60 @@ reprend ce coût avec tout le parc.
 
 ## De la séquence réelle à une séquence stylisée {.intercalaire}
 
+## Trois étages de réserve {partie="Réserves"}
+
+```{python}
+delais = balancing.load_reserve_needs()["delai_min"]
+```
+
+| Réserve | Rôle | Déclenchement | Mobilisée en |
+|---|---|---|--:|
+| **FCR**, primaire | arrêter la dérive de fréquence | automatique, local | `{python} number(delais["fcr"] * 60)` s |
+| **aFRR**, secondaire | ramener la fréquence et les échanges à leur consigne | automatique, piloté par le GRT | `{python} number(delais["afrr"])` min |
+| **mFRR**, tertiaire | relever les réserves automatiques | manuel, à la demande du GRT | `{python} number(delais["mfrr"])` min |
+
+::: {.sigles}
+- FCR : *frequency containment reserve*
+- aFRR, mFRR : *automatic*, *manual frequency restoration reserve*
+:::
+
+::: {.notes}
+Délais de mobilisation complète. mFRR : délai de la réserve rapide contractualisée par RTE. Le
+produit européen standard se livre en 12,5 minutes. Une réserve de remplacement (RR), en
+`{python} number(delais["rr"])` minutes, complète la mFRR. La Commission de
+régulation de l'énergie (CRE) est favorable à son arrêt, au profit d'un nouveau produit de
+réserve rapide.
+
+À vérifier : date effective de cet arrêt.
+
+À faire : superposer l'action des réserves à la courbe de fréquence de la section 1.
+Volumes : slide sur la demande de réserve en France.
+:::
+
 ## De la veille au temps réel {partie="Séquence réelle"}
 
 ::: {.figure-large}
 ```{python}
 #| output: asis
-deadlines = balancing_timeline.load_deadlines()
 fig, ax = plt.subplots(figsize=(10.5, 4))
 fig.subplots_adjust(0.145, 0.07, 0.995, 0.99)
 balancing_timeline.sequence(ax, deadlines)
-print(svg.inline(fig, "Frise des marchés et des réserves, de la veille à la livraison de 14 h"))
+print(svg.inline(
+    fig, "Frise des marchés et des réserves, de la veille à la livraison de 14 h", first_fragment=1
+))
 ```
 :::
 
 ::: {.sous-schema}
-Exemple du quart d'heure livré à 14 h. RTE réserve des **capacités** avant même le spot,
-mais n'active de l'**énergie** qu'à la fin. Entre les deux, les acteurs s'équilibrent
-eux-mêmes.
+**Temps réel** : la livraison, ici à 14 h à titre d'exemple. Quart d'heure : pas de temps du
+marché (*market time unit*, **MTU**). RTE réserve des **capacités** avant le spot, mais n'active
+de l'**énergie** qu'à la fin.
 :::
 
 ::: {.notes}
+Un clic par ligne : réserves, spot, infrajournalier, programmes, équilibrage. La livraison reste
+affichée.
+
 Violet : échanges entre acteurs. Orange et vert : RTE est acheteur, d'abord de capacité,
 puis d'énergie. Gris : déclarations, sans échange.
 
@@ -490,44 +593,32 @@ fenêtre passera alors à 45 minutes.
 bourses indiquent selon les éditions la livraison même ou 5 minutes avant.
 :::
 
-## Trois étages de réserve
-
-| Réserve | Rôle | Déclenchement |
-|---|---|---|
-| **FCR**, primaire | arrêter la dérive de fréquence | automatique, local |
-| **aFRR**, secondaire | ramener la fréquence et les échanges à leur consigne | automatique, piloté par le GRT |
-| **mFRR**, tertiaire | relever les réserves automatiques | manuel, à la demande du GRT |
-
-::: {.notes}
-FCR : *frequency containment reserve*. aFRR et mFRR : *automatic* et *manual frequency
-restoration reserve*. Développer aussi la réserve de remplacement (RR).
-
-À faire : superposer l'action des réserves à la courbe de fréquence de la section 1.
-Ajouter les délais d'activation et les volumes au tableau, depuis `data/`.
-
-À vérifier : délais d'activation, volumes en France, maintien de la RR.
-:::
-
 ## Capacité et énergie : deux produits
 
-:::: {.columns}
-::: {.column width="50%"}
-**Réserver une capacité** (€/MW par heure)
+```{python}
+#| output: asis
+print(echarts.chart(echarts.activation_steps_options(centrale), height=330))
+```
 
-- avant le temps réel
-- payée même sans activation
-- achète une **disponibilité**
+:::: {.columns .etapes-reserve}
+::: {.column width="50%"}
+::: {.fragment fragment-index=1}
+**Réserver une capacité** (€/MW par heure) : avant le temps réel, la centrale s'engage à garder
+cette bande **disponible**. Elle est payée même sans activation.
+:::
 :::
 ::: {.column width="50%"}
-**Activer de l'énergie** (€/MWh)
-
-- en temps réel
-- payée au volume livré
-- achète une **production** ou une **baisse**
+::: {.fragment fragment-index=2}
+**Activer de l'énergie** (€/MWh) : en temps réel, elle suit la demande du gestionnaire de réseau
+**à l'intérieur de la bande**. Elle est payée au volume livré.
+:::
 :::
 ::::
 
 ::: {.notes}
+La centrale de la slide sur le point de fonctionnement, programmée pour offrir de la réserve
+dans les deux sens. Allure de l'activation illustrative, inspirée de l'aFRR.
+
 Distinction structurante de la suite : la section 3 porte sur la capacité, la section 4
 sur l'énergie. Analogie possible : une option, avec sa prime et son exercice.
 :::
@@ -545,19 +636,6 @@ sur l'énergie. Analogie possible : une option, avec sa prime et son exercice.
 pas de temps, règle de prix (marginal ou prix offert), échelle nationale ou européenne.
 
 À faire : tableau complet depuis un fichier de `data/`, avec sa date.
-:::
-
-## Des plateformes européennes {.approfondissement}
-
-- Partager les réserves entre pays : moins de moyens pour la même sécurité.
-- Compenser les déséquilibres opposés avant d'activer.
-- Limite : les capacités d'échange entre zones.
-
-::: {.notes}
-Plateformes à présenter : coopération FCR, PICASSO (aFRR), MARI (mFRR), TERRE (RR),
-compensation des déséquilibres (IGCC).
-
-À vérifier : participation de la France à chacune et dates.
 :::
 
 ## La séquence stylisée {partie="Séquence stylisée"}
@@ -741,49 +819,6 @@ contre `{python} number(besoins.loc["fcr", "prix_keur_mw_an"])` pour la FCR et 1
 et la RR.
 :::
 
-## Tous les moyens ne se valent pas {partie="Offre"}
-
-```{python}
-#| output: asis
-print(echarts.chart(
-    echarts.capabilities_option(balancing.load_capabilities()),
-    height=345,
-    source="AEN (2011, 2012), AIE (2018), RTE (minimum exigé), calculs",
-    date="part de la puissance nominale, moyen en marche",
-))
-```
-
-::: {.sous-schema}
-**Capacité constructive** : la puissance qu'un moyen peut mobiliser **à temps**. Barre claire :
-fourchette des sources. Pointillés : minimum exigé des grandes unités neuves (`{python} number(balancing.REQUIRED["fcr"], 1)` % et
-`{python} number(balancing.REQUIRED["afrr"], 1)` %). Un réacteur de 1 300 MW n'offre que
-quelques dizaines de MW de réserve.
-:::
-
-::: {.notes}
-Lecture : à gauche, variation maximale en 30 secondes. À droite, rampe multipliée par les
-5 minutes du délai d'activation de l'aFRR, dans la limite de la plage entre puissance minimale
-et maximale. Ce sont des plafonds techniques, pas des volumes offerts.
-
-Le nucléaire montre l'écart entre les deux notions : sa rampe permettrait davantage, mais la
-bande réservée au réglage en France est de 2 à 3 % en primaire et de 3 à 5 % en secondaire,
-selon le palier.
-
-Autres moyens :
-
-- Hydraulique de lac : de 0 à 100 % en 5 minutes. Pas de valeur en 30 secondes dans ces sources
-- Batteries : limitées par l'énergie stockée plus que par la puissance. En FCR,
-  727 MW étaient préqualifiés en France au 1er janvier 2026, plus que le besoin français
-- mFRR, en 13 minutes : une turbine à gaz ou un barrage à l'arrêt peuvent en fournir, alors
-  que la FCR et l'aFRR demandent en général d'être déjà en marche
-
-Le passage de l'aFRR à un délai de 5 minutes a réduit d'environ 25 % la puissance certifiée
-du nucléaire (RTE, bilan de sûreté 2024).
-
-C'est la limite $\overline{R}_i$ du programme de co-optimisation (notes de « La réserve modifie
-aussi le spot »).
-:::
-
 ## Un exemple : sans réserve {partie="Coût d'opportunité"}
 
 ```{python}
@@ -818,11 +853,11 @@ Demande de `{python} number(demande_r)` GW. Le cycle combiné est marginal et fi
 Quatre moyens, classés par coût variable. Le nucléaire et le charbon produisent à pleine
 capacité, la turbine à combustion (TAC) reste à l'arrêt.
 
-Les parts de réserve possibles par moyen reprennent les valeurs en 30 secondes de la slide
-précédente : 5 % pour le nucléaire, 10 % pour le charbon et le cycle combiné.
+Les parts de réserve possibles par moyen reprennent les valeurs en 30 secondes de la section 1
+(partie « Dynamique des filières ») : 5 % pour le nucléaire, 10 % pour le charbon et le cycle combiné.
 :::
 
-## Une réserve gratuite ?
+## Exemple : une réserve qui ne coûte rien
 
 ```{python}
 #| output: asis
@@ -853,7 +888,7 @@ Coût de production identique, `{python} number(cout_r["gratuite"])` k€ pour l
 de la réserve est nul : aucune centrale ne renonce à rien.
 :::
 
-## Réserver, c'est renoncer
+## Réserver peut imposer de réduire une production rentable
 
 ```{python}
 etapes_r = reserves.allocation_steps(parc_r, demande_r, besoin_r)
@@ -1241,4 +1276,35 @@ Notebook `tp/tp-equilibrage.ipynb`, sur la séquence stylisée.
    d'une centrale trop chère.
 5. **Ajustement** : le GRT active les offres par ordre de mérite, dans les deux sens.
 6. **Prix des écarts** : il finance l'ajustement et incite chacun à s'équilibrer.
+:::
+
+## Annexe : l'équation du mouvement {.formel .hors-section}
+
+Pour une énergie cinétique stockée $E_c$ et une fréquence nominale $f_0$ :
+
+$$
+\frac{df}{dt} = \frac{f_0}{2 E_c} \left( P_{\text{production}} - P_{\text{consommation}} \right)
+$$
+
+À déséquilibre donné, moins d'inertie donne une chute plus rapide.
+
+::: {.notes}
+Approximation au voisinage de $f_0$, avant toute réaction des réserves et de la charge.
+
+À faire : ordre de grandeur pour la perte du plus gros groupe, depuis `data/`.
+:::
+
+## Annexe : des plateformes européennes {.approfondissement .hors-section}
+
+- Partager les réserves entre pays : moins de moyens pour la même sécurité.
+- Compenser les déséquilibres opposés avant d'activer.
+- Limite : les capacités d'échange entre zones.
+
+::: {.notes}
+Gardée en stock, pour une éventuelle ouverture.
+
+Plateformes à présenter : coopération FCR, PICASSO (aFRR), MARI (mFRR), TERRE (RR),
+compensation des déséquilibres (IGCC).
+
+À vérifier : participation de la France à chacune et dates.
 :::

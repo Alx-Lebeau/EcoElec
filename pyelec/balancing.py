@@ -17,6 +17,7 @@ Fonctions :
 
 - `load_weather_response`, `mean_response` : données et production moyenne par classe ;
 - `load_forecast_gaps`, `forecast_gap_summary` : erreurs de prévision et leur ampleur ;
+- `load_imbalance` : erreurs de prévision et panne, réunies heure par heure ;
 - `load_outage`, `outage_summary` : données et grandeurs utiles de la panne ;
 - `load_frequency`, `frequency_drop`, `frequency_summary` : fréquence, chute à l'arrêt du
   groupe, ampleur des écarts ;
@@ -127,6 +128,32 @@ def outage_summary(notices: pd.DataFrame, output: pd.Series) -> dict:
     }
 
 
+def load_imbalance(
+    gaps: pd.DataFrame, notices: pd.DataFrame, output: pd.Series, start: str, days: int
+) -> pd.DataFrame:
+    """Écart au programme de la veille (GW), heure par heure sur `days` jours dès `start`.
+
+    Colonnes `conso`, `eolien`, `solaire` (signes de `gap_values`), `panne` et `total`. Positif :
+    système long. La panne compte tant que le marché spot ne l'a pas prise en compte : jusqu'à
+    la fin du dernier jour dont l'enchère, la veille à midi, précède la première annonce.
+    """
+    hours = pd.date_range(pd.Timestamp(start, tz=gaps.index.tz), periods=24 * days, freq="h")
+    part = gaps.reindex(hours)
+    result = pd.DataFrame({"conso": part["conso"], "eolien": -part["eolien"],
+                           "solaire": -part["solaire"]})  # fmt: skip
+    known = notices["publication"].iloc[0]
+    auction = known.normalize() + pd.Timedelta(hours=12)
+    settled = known.normalize() + pd.Timedelta(days=1 if known < auction else 2)
+    before = outage_summary(notices, output)["lost_mw"]
+    lost = (output - before).where(output.index >= notices["debut"].iloc[0].floor("15min"), 0)
+    lost = lost.where(lost.index < settled, 0) / 1000
+    hourly = lost.resample("h").mean()
+    hourly.index = hourly.index.tz_localize(gaps.index.tz, ambiguous="NaT", nonexistent="NaT")
+    result["panne"] = hourly[hourly.index.notna()].reindex(hours).fillna(0)
+    result["total"] = result.sum(axis=1, skipna=False)
+    return result
+
+
 NOMINAL = 50  # fréquence nominale (Hz)
 
 
@@ -166,7 +193,8 @@ AFRR_MINUTES = 5  # délai d'activation complète de l'aFRR
 
 
 def load_reserve_needs() -> pd.DataFrame:
-    """Besoin de RTE par réserve (`besoin_mw`), coût et prix moyens, indexé par réserve."""
+    """Besoin de RTE par réserve (`besoin_mw`), délai de mobilisation complète (`delai_min`),
+    coût et prix moyens, indexé par réserve."""
     return pd.read_csv(DATA_DIR / "exploitation" / "besoins-reserve.csv", index_col="reserve")
 
 

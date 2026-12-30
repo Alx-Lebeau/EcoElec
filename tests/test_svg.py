@@ -87,6 +87,17 @@ def test_etapes_des_schemas():
     assert panel(reserves.largest_outage) == {1}
     assert panel(reserves.deviation_quantile) == {2, 3}
 
+    assert panel(balancing_timeline.spot_to_real_time, deadlines) == {1, 2, 3}
+
+
+def test_etapes_au_clic():
+    fig, ax = plt.subplots()
+    balancing_timeline.sequence(ax, balancing_timeline.load_deadlines())
+    block = svg.inline(fig, "x", first_fragment=2)
+    parse(block)
+    indices = {int(n) for n in re.findall(r'data-fragment-index="(\d+)"', block)}
+    assert indices == {2, 3, 4, 5, 6} and not steps(block)
+
 
 def test_frise_stylisee_estompee():
     def frieze(highlight):

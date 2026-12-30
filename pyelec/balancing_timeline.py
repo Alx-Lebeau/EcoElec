@@ -4,6 +4,7 @@ Les échéances viennent de `data/exploitation/echeances-equilibrage.csv` (sourc
 `data/README.md`). Exemple suivi : le quart d'heure livré à 14 h.
 
 - `load_deadlines` : échéances, en heures par rapport au début de la livraison ;
+- `spot_to_real_time` : le spot la veille, la livraison en temps réel ;
 - `sequence` : de la veille au matin au règlement des écarts, une ligne par produit ;
 - `operational_window` : zoom sur la dernière heure, quand le gestionnaire de réseau agit ;
 - `stylised_sequence` : séquence simplifiée, utilisée dans la suite du cours et dans le TP.
@@ -30,6 +31,7 @@ ACTORS = DEMAND  # échanges entre acteurs
 CAPACITY = ACCENTS["production"]  # capacité réservée par le gestionnaire de réseau
 ENERGY = ACCENTS["distribution"]  # énergie activée par le gestionnaire de réseau
 SCHEDULES = TEXT_LIGHT  # déclarations, sans échange
+ALERT = "#dc2626"  # aléas
 
 
 def load_deadlines() -> pd.Series:
@@ -83,6 +85,39 @@ def _frame(ax, x0, x1, lanes):
     ax.tick_params(axis="x", colors=TEXT_LIGHT, labelsize=11)
 
 
+def spot_to_real_time(ax: plt.Axes, deadlines: pd.Series) -> None:
+    """Du marché spot, la veille à midi, à la livraison, tout au long du jour J (axe en
+    heures depuis minuit)."""
+    spot = deadlines["spot"] + DELIVERY
+    ax.set_xlim(-18, 25)
+    ax.set_ylim(-0.75, 1.45)
+    ax.axis("off")
+    ax.annotate("", (25, 0), (-18, 0), zorder=1,
+                arrowprops={"arrowstyle": "-|>", "color": TEXT_LIGHT, "lw": 1.3,
+                            "shrinkA": 0, "shrinkB": 0})  # fmt: skip
+    ax.plot([0, 0], [-0.3, 1.4], color=TEXT_LIGHT, lw=1, ls=(0, (2, 3)), zorder=1)
+    for x, day in (((spot * 1.5) / 2, "la veille (J-1)"), (12, "le jour J")):
+        ax.text(x, 1.3, day, ha="center", va="center", color=TEXT_LIGHT, fontsize=12.5)
+    with step(ax, 1):
+        ax.plot(spot, 0, "D", color=ACTORS, ms=12, mec="white", mew=1, zorder=5)
+        ax.text(spot, 0.32, "marché spot", ha="center", va="bottom", fontsize=14.5,
+                fontweight="bold", color=_shade(ACTORS, -0.3))  # fmt: skip
+        ax.text(spot, -0.3, f"enchère de {clock_label(deadlines['spot'])},\nsur des prévisions",
+                ha="center", va="top", color=TEXT, fontsize=12, linespacing=1.05)  # fmt: skip
+    with step(ax, 2):
+        ax.annotate("", (-0.3, 0.55), (spot + 4.6, 0.55),
+                    arrowprops={"arrowstyle": "-|>", "color": ALERT, "lw": 1.8,
+                                "shrinkA": 0, "shrinkB": 0})  # fmt: skip
+        ax.text((spot + 4.3) / 2, 0.65, "aléas", ha="center", va="bottom", color=ALERT,
+                fontsize=12.5, fontweight="bold")  # fmt: skip
+    with step(ax, 3):
+        _bar(ax, 0, 24, 0, ENERGY, height=0.4)
+        ax.text(12, 0.32, "temps réel", ha="center", va="bottom", fontsize=14.5,
+                fontweight="bold", color=_shade(ENERGY, -0.3))  # fmt: skip
+        ax.text(12, -0.3, "livraison, équilibre à chaque instant", ha="center", va="top",
+                color=TEXT, fontsize=12)  # fmt: skip
+
+
 def sequence(ax: plt.Axes, deadlines: pd.Series) -> None:
     """De la veille, 7 h, à la livraison du jour J : qui échange quoi, et quand."""
     d = deadlines
@@ -107,7 +142,11 @@ def sequence(ax: plt.Axes, deadlines: pd.Series) -> None:
     _lane(ax, y, "Spot", ACTORS)
     with step(ax, 2):
         _event(
-            ax, d["spot"], y, ACTORS, f"enchère de {clock_label(d['spot'])}, pour tout le jour J"
+            ax,
+            d["spot"],
+            y,
+            ACTORS,
+            f"enchère de {clock_label(d['spot'])}, un prix\npar quart d'heure du jour J",
         )
 
     y = 2
@@ -139,7 +178,7 @@ def sequence(ax: plt.Axes, deadlines: pd.Series) -> None:
                 fontsize=11, linespacing=1.05)  # fmt: skip
 
     ax.axvline(0, color=TEXT, lw=1.8, zorder=3)
-    ax.text(0.3, 3.5, f"livraison\n{clock_label(0)}", ha="left", va="center", color=TEXT,
+    ax.text(0.3, 3.5, f"temps réel :\nlivraison\nde {clock_label(0)}", ha="left", va="center", color=TEXT,
             fontsize=12, fontweight="bold", linespacing=1.05)  # fmt: skip
     ticks = [h - DELIVERY for h in range(-16, 17, 4)]
     ax.set_xticks(ticks, [clock_label(t) for t in ticks])
@@ -241,7 +280,7 @@ def stylised_sequence(ax: plt.Axes, highlight: set[str] | None = None) -> None:
                 fontweight="bold")  # fmt: skip
     with stage(3):
         ax.text(sum(shock) / 2, 1.5, "erreurs de\nprévision,\npannes", ha="center", va="center",
-                color=TEXT, fontsize=11.5, linespacing=1.15)  # fmt: skip
+                color=ALERT, fontsize=11.5, fontweight="bold", linespacing=1.15)  # fmt: skip
 
     y = 3
     _lane(ax, y, "Réserve\nautomatique", CAPACITY)

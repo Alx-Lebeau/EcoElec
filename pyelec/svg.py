@@ -15,7 +15,8 @@ Deux animations, jouées à l'arrivée sur la slide et absentes des PDF :
 
 - étapes : les éléments dessinés sous `with step(ax, n)`, ou passés à `reveal`, entrent
   en fondu à l'étape n.
-  Les éléments hors étape sont là d'emblée ;
+  Les éléments hors étape sont là d'emblée.
+  Avec `first_fragment`, elles se révèlent au clic (fragments de reveal.js) ;
 - recoloration : `before`, le même schéma avec d'autres couleurs. Les éléments dont la
   couleur diffère partent de celle de `before`.
 """
@@ -109,20 +110,27 @@ def inline(
     before: plt.Figure | None = None,
     source: str | None = None,
     date: str | None = None,
+    first_fragment: int | None = None,
 ) -> str:
     """Bloc HTML brut du schéma (à imprimer dans une cellule `output: asis`).
 
     `alt` : description, lue par les lecteurs d'écran. `classes` : classes de mise en
     page (`schema-focus`, `figure-colonne`). `before` : schéma de mêmes éléments dont
     partent les couleurs. `source`, `date` : mention sous le schéma, s'il montre des
-    données. Les figures sont fermées.
+    données. `first_fragment` : étapes révélées au clic plutôt qu'à l'arrivée sur la slide,
+    l'étape 1 au fragment de cet index, puis +1. Les figures sont fermées.
     """
     out = _render(fig)
     if before is not None:
         out = _recolor(out, _render(before))
-    out = re.sub(
-        rf'id="{_STEP}(\d+)"', lambda m: f'class="etape-svg" style="--etape: {m.group(1)}"', out
-    )
+
+    def stage(match: re.Match) -> str:
+        n = int(match.group(1))
+        if first_fragment is None:
+            return f'class="etape-svg" style="--etape: {n}"'
+        return f'class="fragment" data-fragment-index="{first_fragment + n - 1}"'
+
+    out = re.sub(rf'id="{_STEP}(\d+)"', stage, out)
     # Identifiants propres au schéma : plusieurs SVG partagent la même page.
     prefix = "s" + hashlib.sha256((out + alt).encode()).hexdigest()[:8]
     out = re.sub(r'\bid="([^"]+)"', rf'id="{prefix}-\1"', out)

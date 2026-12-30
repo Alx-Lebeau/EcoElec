@@ -5,6 +5,7 @@
 
 Exemple stylisé du coût d'opportunité : `load_example`, `dispatch_with_reserve`.
 Position d'une seule centrale, à la hausse et à la baisse : `load_plant`, `position_steps`.
+Puissance d'une centrale activée dans sa bande de réserve : `activation_path`.
 """
 
 import highspy
@@ -202,3 +203,18 @@ def position_steps(plant: pd.Series, direction: str) -> list[dict]:
         steps.append({"power": power, "target": target, "feasible": floor <= target <= top,
                       "cost": shown})  # fmt: skip
     return steps
+
+
+def activation_path(plant: pd.Series, minutes: int = 60) -> pd.Series:
+    """Puissance (MW) d'une centrale activée dans sa bande de réserve, par demi-minute.
+
+    Programme : assez bas pour offrir toute la capacité constructive à la hausse. Le niveau
+    d'activation, entre −1 et +1, est une somme de sinusoïdes : allure illustrative.
+    """
+    t = np.arange(0, minutes + 0.5, 0.5)
+    level = sum(
+        a * np.sin(2 * np.pi * t / period + phase)
+        for a, period, phase in ((0.55, 37, 0), (0.28, 13, 0.6), (0.14, 5.3, 2))
+    )
+    band = plant["constructive_mw"]
+    return pd.Series(plant["puissance_max_mw"] - band + band * level, index=t)

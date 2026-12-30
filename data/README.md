@@ -466,7 +466,8 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
 
 ### `exploitation/besoins-reserve.csv` et `exploitation/besoins-mfrr-hiver-2026.csv`
 
-- **Contenu** : premier fichier, besoin de RTE en 2025 par réserve (MW), coût total (M€) et prix
+- **Contenu** : premier fichier, besoin de RTE en 2025 par réserve (MW), délai de mobilisation
+  complète (minutes), coût total (M€) et prix
   moyen (k€/MW sur l'année). Second fichier, besoin cible de mFRR par tranche de 4 heures, du
   18 novembre 2026 au 31 mars 2027 (MW, hausse et baisse). Saisie manuelle.
 - **Sources** : RTE, [rapport d'équilibrage
@@ -475,6 +476,10 @@ sont produites par du code à partir de ces fichiers, jamais collées à la main
   tertiaire](https://www.services-rte.com/en/learn-more-about-our-services/respond-to-the-manual-frequency.html),
   consulté le 20 décembre 2026. Le rapport donne 1 500 MW pour la mFRR et la RR réunies (24 M€,
   16 k€/MW) : partage de 1 000 et 500 MW d'après la délibération 2025-224 de la CRE.
+  Délais de la mFRR (réserve rapide, 13 minutes) et de la RR (réserve complémentaire, 30 minutes) :
+  règles RR-RC, [délibération 2026-57 de la
+  CRE](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260305_2026-57_Regles_RR-RC.pdf).
+  Délais de la FCR (30 secondes) et de l'aFRR (5 minutes) : valeurs usuelles des produits européens.
 - **Limites** : la cible de l'hiver 2026-2027 n'est pas le volume acheté, RTE y passe
   progressivement.
 - **Licence** : chiffres cités avec leur source.

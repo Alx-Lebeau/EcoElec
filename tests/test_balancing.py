@@ -180,3 +180,26 @@ def test_position_pour_offrir_de_la_reserve():
     up, down = (reserves.position_steps(plant, d)[-1] for d in ("hausse", "baisse"))
     assert up["power"] == plant["puissance_max_mw"] - r
     assert down["power"] == plant["puissance_min_mw"] + r
+
+
+def test_synthese_des_aleas():
+    notices, output = balancing.load_outage()
+    parts = balancing.load_imbalance(
+        balancing.load_forecast_gaps(), notices, output, "2026-10-12", 4
+    )
+    assert len(parts) == 96 and parts.notna().all().all()
+    # Panne du 14, à 1 h : rien avant, tout le jour, puis le spot du 15 en tient compte
+    lost = parts["panne"]
+    assert (lost[:"2026-10-14 00:59"] == 0).all() and (lost["2026-10-15"] == 0).all()
+    assert lost["2026-10-14 02:00":"2026-10-14 23:00"].to_numpy() == pytest.approx(-1.264)
+    json.dumps(echarts.imbalance_option(parts))
+
+
+def test_activation_dans_la_bande():
+    plant = reserves.load_plant()
+    path = reserves.activation_path(plant)
+    top, r = plant["puissance_max_mw"], plant["constructive_mw"]
+    assert path.between(top - 2 * r, top).all() and path.max() - path.min() > r
+    assert top - 2 * r >= plant["puissance_min_mw"]
+    html = echarts.chart(echarts.activation_steps_options(plant))
+    assert html.count("etape-echart") == 2
