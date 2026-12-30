@@ -3,7 +3,8 @@
 - Injections et soutirages s'égalisent à chaque instant.
 - Le gestionnaire du réseau de transport (**GRT**, RTE en France) en est responsable.
 - **Prix spot** : prix résultant de l'enchère quotidienne pour livraison le lendemain.
-- **Merit order** : centrales appelées par coût variable croissant.
+- **Merit order** : principe d'appel des moyens les moins coûteux d'abord, compte tenu de leurs
+  contraintes (démarrages, stocks, etc.), pour servir la demande au moindre coût.
 - **Filière marginale** : filière la plus chère mobilisée pour répondre à la demande à un
   instant donné et qui fixe le prix (en première approche).
 - **Rente inframarginale** : écart entre le prix et le coût variable d'un moyen de production.
