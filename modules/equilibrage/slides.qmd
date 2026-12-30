@@ -1,8 +1,9 @@
-## Rappels : le système électrique {.rappel}
+## Rappels : système électrique et prix spot {.rappel}
 
 - Injections et soutirages s'égalisent à chaque instant.
 - Le gestionnaire du réseau de transport (**GRT**, RTE en France) en est responsable.
 - **Prix spot** : prix résultant de l'enchère quotidienne pour livraison le lendemain.
+- **Merit order** : centrales appelées par coût variable croissant.
 - **Filière marginale** : filière la plus chère mobilisée pour répondre à la demande à un
   instant donné et qui fixe le prix (en première approche).
 - **Rente inframarginale** : écart entre le prix et le coût variable d'un moyen de production.
